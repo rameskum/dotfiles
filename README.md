@@ -22,7 +22,7 @@ It goes away once this machine has moved to chezmoi.
 | Agent config | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, opencode, pi, herdr, Neovim: symlinks into `home/` in this repo | same |
 | Agent skills | `~/.agents/.skill-lock.json`, my own skills, linked into `~/.claude/skills` | same |
 
-mise installs, from `chezmoi/dot_config/mise/config.toml`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode; node, Java and bun; and my global npm CLIs (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
+mise installs, from `chezmoi/private_dot_config/mise/config.toml`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode; node, Java and bun; and my global npm CLIs (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
 On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh htop`).
 Nothing else is installed.
 
@@ -85,7 +85,7 @@ After editing the list: `chezmoi apply`.
 
 ### Tools and runtimes
 
-Edit `chezmoi/dot_config/mise/config.toml.tmpl` (`chezmoi edit ~/.config/mise/config.toml`) and `chezmoi apply`.
+Edit `chezmoi/private_dot_config/mise/config.toml.tmpl` (`chezmoi edit ~/.config/mise/config.toml`) and `chezmoi apply`.
 chezmoi then runs `mise install` and `mise prune`, so a tool taken off the list is removed.
 Update everything with `mise upgrade`.
 
@@ -141,12 +141,12 @@ To run the same checks on a machine where you applied the setup: `tests/verify-z
 - `.chezmoiroot` - points chezmoi at the `chezmoi/` directory.
 - `chezmoi/` - the chezmoi source state:
   - `dot_zshenv.tmpl`, `dot_zshrc.tmpl` - the shell config.
-  - `dot_config/starship.toml`, `dot_config/ghostty/` - the prompt and terminal config.
-  - `dot_config/mise/config.toml.tmpl` - every CLI tool and runtime.
-  - `dot_config/git/`, `private_dot_ssh/` - git identity, ssh config and the GitHub public key.
-  - `dot_claude/`, `dot_codex/`, `dot_config/opencode/`, `dot_config/symlink_*`, `dot_pi/` - the links into `home/`.
+  - `private_dot_config/starship.toml`, `private_dot_config/ghostty/` - the prompt and terminal config.
+  - `private_dot_config/mise/config.toml.tmpl` - every CLI tool and runtime.
+  - `private_dot_config/git/`, `private_dot_ssh/` - git identity, ssh config and the GitHub public key.
+  - `dot_claude/`, `dot_codex/`, `private_dot_config/opencode/`, `private_dot_config/symlink_*`, `dot_pi/` - the links into `home/`.
   - `dot_agents/` - the skill lockfile and my own skills.
-  - `.chezmoiexternal.toml` - the zsh plugins.
+  - `private_dot_local/private_share/.chezmoiexternal.toml` - the zsh plugins.
   - `.chezmoidata/` - aliases, environment variables and the apt list.
   - `.chezmoiscripts/` - the apt (Linux) and mise install scripts.
   - `.chezmoi.toml.tmpl` - init-time settings.

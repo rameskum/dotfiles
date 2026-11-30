@@ -8,8 +8,14 @@
   (`chezmoi init --source ~/github/rameskum/dotfiles`) keeps being used by
   later `chezmoi apply` runs. It is the git working tree, not the chezmoi/
   subdirectory that .chezmoiroot points at.
+
+  umask 022 makes every machine get the same modes (macOS already uses 022;
+  Ubuntu's 002 would make managed directories group-writable), so chezmoi
+  never loosens a directory that already exists. ~/.config, ~/.local and
+  ~/.local/share are private_ in the source and stay 0700.
 */ -}}
 sourceDir = {{ .chezmoi.workingTree | quote }}
+umask = 0o022
 
 [data]
     installPackages = {{ eq (env "DOTFILES_SKIP_INSTALL") "" }}
