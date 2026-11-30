@@ -80,6 +80,13 @@ jobs:
           export HOME="$TEST_HOME"
           tests/verify-zsh.sh
 
+      - name: Show completion directories compinit distrusts
+        if: failure()
+        run: |
+          export HOME="$TEST_HOME"
+          zsh -f -c 'autoload -Uz compaudit; compaudit; for d in $fpath; do ls -ld "$d"; done' || true
+          zsh -i -c 'print -l $fpath' 2>/dev/null | while read -r d; do ls -ld "$d"; done || true
+
       - name: A second apply changes nothing
         run: |
           export HOME="$TEST_HOME"
