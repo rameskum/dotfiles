@@ -1,0 +1,30 @@
+{{- /*
+  Linux: install the apt packages listed in chezmoi/.chezmoidata/packages.yaml
+  when any is missing. Runs again whenever that list changes.
+  Without root or passwordless sudo it prints the command instead of failing,
+  so an unattended `chezmoi apply` never stops at a password prompt.
+*/ -}}
+{{- if and .installPackages (eq .chezmoi.os "linux") -}}
+#!/bin/sh
+set -eu
+
+command -v apt-get >/dev/null 2>&1 || exit 0
+
+missing=
+for pkg in{{ range .packages.apt }} {{ . }}{{ end }}; do
+  dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'ok installed' || missing="$missing $pkg"
+done
+[ -n "$missing" ] || exit 0
+
+if [ "$(id -u)" -eq 0 ]; then
+  sudo=
+elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+  sudo=sudo
+else
+  echo "warning: missing apt packages:$missing" >&2
+  echo "install them with: sudo apt-get install -y$missing" >&2
+  exit 0
+fi
+# shellcheck disable=SC2086 # $missing is a word list on purpose
+$sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q $missing
+{{- end }}

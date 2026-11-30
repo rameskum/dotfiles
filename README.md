@@ -1,140 +1,101 @@
 # dotfiles
 
-My shell and terminal setup, the same on macOS, Linux (including WSL2) and Windows, applied with [chezmoi](https://www.chezmoi.io).
-Aliases, a prompt, autocompletion, a good-looking terminal, a Nerd Font and my agent skills: one repo, one command per machine.
+My shell, prompt, tools, runtimes and agent config, the same on Linux and macOS, applied with [chezmoi](https://www.chezmoi.io).
+Every CLI tool and language runtime comes from [mise](https://mise.jdx.dev), so neither OS needs Homebrew.
 
 The older Ubuntu-only setup (Nix and Home Manager) still works and is documented at the bottom, under [Legacy: Nix and Home Manager](#legacy-nix-and-home-manager-linux).
-It goes away once chezmoi has replaced it.
+It goes away once this machine has moved to chezmoi.
 
 ## What you get
 
-| | macOS | Linux | WSL2 | Windows |
-| --- | --- | --- | --- | --- |
-| Shell config | `~/.zshrc` | `~/.zshrc` | `~/.zshrc` | PowerShell 7 `profile.ps1` |
-| Prompt | starship, `~/.config/starship.toml` (one file, all OSes) | same | same | same |
-| Aliases | one list, rendered into the shell config | same | same | same |
-| Suggestions | zsh-autosuggestions | same | same | PSReadLine prediction |
-| Completion | zsh `compinit`, case-insensitive menu | same | same | PSReadLine `MenuComplete` |
-| Highlighting | zsh-syntax-highlighting | same | same | PSReadLine (built in) |
-| fzf, zoxide | `Ctrl+R`, `Ctrl+T`, `z` | same | same | same |
-| Terminal | WezTerm, `~/.wezterm.lua` (one file, all OSes) | same | the Windows side | same |
-| Font | JetBrainsMono Nerd Font | same | the Windows side | same |
-| Agent skills | `~/.agents/.skill-lock.json` and my own skills | same | same | same |
+| | Linux | macOS |
+| --- | --- | --- |
+| Shell | zsh: `~/.zshenv` (PATH and environment for every zsh) and `~/.zshrc` | same |
+| Prompt | starship, `~/.config/starship.toml` | same |
+| Aliases | one list, rendered into `~/.zshrc` | same |
+| Suggestions, highlighting, history search | zsh plugins cloned by chezmoi into `~/.local/share/zsh/plugins` | same |
+| Completion | `compinit`, case-insensitive menu | same |
+| fzf, zoxide | `Ctrl+R`, `Ctrl+T`, `z` | same |
+| CLI tools and runtimes | mise, `~/.config/mise/config.toml` | same, without eza |
+| Terminal | Ghostty, `~/.config/ghostty/config.ghostty` (it bundles JetBrains Mono and the Nerd Font symbols) | same |
+| git, ssh | `~/.config/git/config`; `~/.ssh/config` with the Bitwarden SSH agent | same |
+| Agent config | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, opencode, pi, herdr, Neovim: symlinks into `home/` in this repo | same |
+| Agent skills | `~/.agents/.skill-lock.json`, my own skills, linked into `~/.claude/skills` | same |
 
-Everything is installed by one `run_once_` script per OS, and nothing else is installed:
-
-- macOS, Linux, WSL2: Homebrew formulae `starship`, `fzf`, `zoxide`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-history-substring-search`; WezTerm (cask on macOS, formula from the `wezterm/wezterm-linuxbrew` tap on Linux) and the cask `font-jetbrains-mono-nerd-font` (neither on WSL).
-- Windows: WinGet packages `wez.wezterm`, `DEVCOM.JetBrainsMonoNerdFont`, `Starship.Starship`, `junegunn.fzf`, `ajeetdsouza.zoxide`.
-
-The lists live in `chezmoi/.chezmoidata/packages.yaml`.
+mise installs, from `chezmoi/dot_config/mise/config.toml`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode; node, Java and bun; and my global npm CLIs (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
+On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh htop`).
+Nothing else is installed.
 
 ## New machine
 
-Every OS ends with the same command:
+### Linux (Ubuntu, Debian)
 
-```sh
-chezmoi init --apply rameskum/dotfiles
-```
+1. Prerequisites (Debian has no `sudo` by default; install it as root first):
 
-Open a new terminal afterwards.
+   ```sh
+   sudo apt-get install -y curl git zsh htop
+   ```
+
+2. Install mise, then apply with chezmoi run through mise:
+
+   ```sh
+   curl -fsSL https://mise.run | sh
+   ~/.local/bin/mise x chezmoi@latest -- chezmoi init --apply rameskum/dotfiles
+   ```
+
+3. Make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and in.
+4. Install by hand: Ghostty (`sudo snap install ghostty --classic`) and Bitwarden (turn its SSH agent on).
 
 ### macOS
 
-1. Install Homebrew: <https://brew.sh>.
-2. `brew install chezmoi`
-3. `chezmoi init --apply rameskum/dotfiles`
-
-zsh is already the login shell.
-
-### Linux (Ubuntu)
-
-1. Prerequisites:
+1. Install Ghostty from <https://ghostty.org> (the official `.dmg`, it updates itself).
+2. Install mise, then apply with chezmoi run through mise:
 
    ```sh
-   sudo apt-get install -y curl git zsh build-essential procps file
+   curl -fsSL https://mise.run | sh
+   ~/.local/bin/mise x chezmoi@latest -- chezmoi init --apply rameskum/dotfiles
    ```
 
-2. Install Homebrew: <https://brew.sh> (it lands in `/home/linuxbrew/.linuxbrew`).
-3. Install chezmoi and apply:
+3. Install Bitwarden by hand and turn its SSH agent on.
 
-   ```sh
-   sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply rameskum/dotfiles
-   ```
-
-4. Make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and in.
-
-It installs WezTerm from its own Linuxbrew tap (`wezterm/wezterm-linuxbrew`) and reads `~/.wezterm.lua`.
-That WezTerm is an AppImage, so it needs FUSE 2: the install script runs `sudo apt-get install libfuse2t64` (`libfuse2` before Ubuntu 24.04) when it is missing.
-
-### Windows (native, PowerShell 7)
-
-1. In any PowerShell:
-
-   ```powershell
-   winget install Git.Git Microsoft.PowerShell twpayne.chezmoi
-   ```
-
-2. Open a new **PowerShell 7** window (`pwsh`, not "Windows PowerShell") and run:
-
-   ```powershell
-   chezmoi init --apply rameskum/dotfiles
-   ```
-
-   It installs WezTerm, the Nerd Font, starship, fzf and zoxide with WinGet.
-3. Open WezTerm.
-   It starts `pwsh` and reads `%USERPROFILE%\.wezterm.lua`.
-
-The profile is written to `Documents\PowerShell\profile.ps1`.
-If OneDrive redirects your Documents folder, check where `$PROFILE.CurrentUserAllHosts` points, because Microsoft documents that this can break profiles.
-
-### Windows (WSL2 Ubuntu)
-
-Do the Windows steps above (for WezTerm and the font), then inside the WSL2 Ubuntu shell follow the Linux steps 1 to 4.
-On WSL the install script skips WezTerm and the font, because the terminal runs on the Windows side.
+zsh is already the login shell. eza is not installed on macOS, because it publishes no macOS binary, so `ls` stays plain.
 
 ## Daily use
 
-chezmoi copies files, it does not symlink them. Edit the source, then apply:
+chezmoi copies most files. Edit the source, then apply:
 
 ```sh
 chezmoi edit --apply ~/.zshrc                # edit the source copy and apply it
-chezmoi edit --apply ~/.wezterm.lua
 chezmoi cd                                   # shell in the clone, to edit anything else, commit and push
 chezmoi update                               # on another machine: pull and apply
 chezmoi diff                                 # what an apply would change
 ```
 
-- `.zshrc` and the PowerShell profile are templates. `chezmoi re-add` skips templates, so always change them with `chezmoi edit`.
-- Plain files (`~/.wezterm.lua`, `~/.config/starship.toml`, `~/.agents/.skill-lock.json`) can also be edited in place and pulled back with `chezmoi re-add <file>`.
+- `.zshrc`, `.zshenv` and the mise config are templates. `chezmoi re-add` skips templates, so always change them with `chezmoi edit`.
+- Plain files (`~/.config/starship.toml`, `~/.config/ghostty/config.ghostty`, `~/.agents/.skill-lock.json`) can also be edited in place and pulled back with `chezmoi re-add <file>`.
+- The files under `home/` are not copied: chezmoi links `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/{AGENTS.md,opencode.jsonc}`, `~/.config/nvim`, `~/.config/herdr` and `~/.pi/agent/{themes,extensions,models.json,settings.json}` straight to them. Editing either side edits the repo, and apps that rewrite their own files (pi, lazy.nvim) keep working.
+- To use a clone somewhere else (for example `~/github/rameskum/dotfiles`), run `chezmoi init --source <that clone>` once. Later runs keep using it.
 
 ### Aliases
 
 The alias list is `chezmoi/.chezmoidata/aliases.yaml`, defined once.
-`.zshrc` turns each entry into a zsh alias; the PowerShell profile turns each into a function that forwards its arguments.
 An entry can have `requires: <command>` (only define it when that command exists) and `os: [linux]` (only on those OSes).
-Keep `command` to plain words so it is valid in both shells.
 
 After editing the list: `chezmoi apply`.
+
+### Tools and runtimes
+
+Edit `chezmoi/dot_config/mise/config.toml.tmpl` (`chezmoi edit ~/.config/mise/config.toml`) and `chezmoi apply`.
+chezmoi then runs `mise install` and `mise prune`, so a tool taken off the list is removed.
+Update everything with `mise upgrade`.
 
 ### Agent skills
 
 - `~/.agents/.skill-lock.json` is tracked: after installing or updating skills, run `chezmoi re-add ~/.agents/.skill-lock.json`.
-- My own skills go in `chezmoi/dot_agents/skills/<name>/SKILL.md` in this repo (`chezmoi cd`), and `chezmoi apply` copies them to `~/.agents/skills/`.
-  On the legacy Nix setup, `~/.agents` links to `home/.agents`, so each own skill also gets a symlink `home/.agents/skills/<name>` pointing at its `chezmoi/dot_agents/skills/<name>` directory.
+- Third-party skills are not stored here. `npx -y skills update -g -y` reinstalls every skill in the lockfile into `~/.agents/skills` and links each into `~/.claude/skills`. It installs the latest version of each skill and records the commit it got, so the lockfile changes; `chezmoi re-add` it afterwards.
+- My own skills go in `chezmoi/dot_agents/skills/<name>/SKILL.md`, plus a `chezmoi/dot_claude/skills/symlink_<name>` link so Claude Code sees them. `chezmoi apply` copies them to `~/.agents/skills/`.
+  On the legacy Nix setup, `~/.agents` links to `home/.agents`, so each own skill also has a symlink `home/.agents/skills/<name>` pointing at its `chezmoi/dot_agents/skills/<name>` directory.
 - My own skills: `goodnight` (run `/goodnight [focus]` from a Firstmate home before bed for an overnight review, issue and fix run across my 3 most recently pushed repos, with a Lavish morning report).
-- Third-party skills are not stored here. The lockfile records which ones I have, and the skills tool reinstalls them.
-
-### Changing what gets installed
-
-Edit `chezmoi/.chezmoidata/packages.yaml`.
-The install scripts are `run_once_`, so they run once per script content.
-To run one again after an edit:
-
-```sh
-chezmoi state delete-bucket --bucket=scriptState && chezmoi apply
-```
-
-Homebrew is called with `--no-upgrade` and without cleanup, so existing packages are left alone.
 
 ### Switches
 
@@ -142,7 +103,7 @@ Set these in the environment of the first `chezmoi init`:
 
 | Variable | Effect |
 | --- | --- |
-| `DOTFILES_SKIP_INSTALL=1` | Do not run the package install script. |
+| `DOTFILES_SKIP_INSTALL=1` | Do not run the install scripts (apt, mise). |
 
 It is stored in `~/.config/chezmoi/chezmoi.toml`; re-run `chezmoi init` to change it.
 
@@ -150,60 +111,49 @@ It is stored in `~/.config/chezmoi/chezmoi.toml`; re-run `chezmoi init` to chang
 
 ```sh
 home=$(mktemp -d)
-HOME=$home DOTFILES_SKIP_INSTALL=1 chezmoi init --apply --no-tty --source "$PWD"
+HOME=$home DOTFILES_SKIP_INSTALL=1 ~/.local/bin/mise x chezmoi@latest -- chezmoi init --apply --no-tty --source "$PWD"
 ```
 
 ## What stays manual
 
-- The prerequisites above: Homebrew (and the apt packages on Linux), `git`, PowerShell 7 and chezmoi on Windows, `chsh` to zsh.
-- Setting the terminal font in anything other than WezTerm (VS Code, Windows Terminal, GNOME Terminal): choose "JetBrainsMono Nerd Font".
+- The prerequisites above: apt packages on Linux, mise, `chsh` to zsh.
+- GUI apps: Ghostty (snap on Linux, `.dmg` on macOS), Bitwarden, anything else.
 - Secrets. Nothing secret is in this repo and nothing is rendered into a file:
-  - SSH keys live in the Bitwarden desktop SSH agent. Install Bitwarden by hand and turn the agent on. On Windows, disable the "OpenSSH Authentication Agent" service so Bitwarden can take over the pipe.
-  - Infisical is used at runtime: install the CLI and log in. Both shells export `INFISICAL_DOMAIN`.
-- Everything out of scope for this minimal setup: git identity, ssh config, GUI apps, language runtimes, VS Code, Neovim and the other tools under `home/`. On Linux those are still handled by the legacy Nix setup below.
+  - SSH keys live in the Bitwarden desktop SSH agent. `~/.ssh/config` points ssh at `~/.bitwarden-ssh-agent.sock` and pins `github.com` to `~/.ssh/github.pub` (a public key).
+  - Infisical is used at runtime: install the CLI and log in. `~/.zshenv` exports `INFISICAL_DOMAIN`.
 - Third-party agent skills (reinstall from the lockfile).
 
 ## Checking it works
 
-CI (`.github/workflows/chezmoi.yml`) runs `chezmoi init --apply` from the checkout on `ubuntu-latest`, `macos-latest` and `windows-latest`, then checks:
+CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout on `ubuntu-latest` and `macos-latest`: mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/verify-zsh.sh` and checks that a second apply changes nothing. `verify-zsh.sh` checks:
 
-- the rendered `.wezterm.lua` and `starship.toml` are byte-identical to the source, so the terminal and prompt are the same on every OS;
-- every alias is defined in zsh (macOS, Linux) and in PowerShell (Windows);
-- the starship prompt renders with this OS's logo from `starship.toml` and is hooked into both shells;
-- zsh has completion, autosuggestions, syntax highlighting, history search, fzf and zoxide loaded;
-- a real interactive zsh session in a pseudo-terminal (`tests/shell-pty.py`) draws the prompt, completes a path with Tab and offers an earlier command as a suggestion (macOS, Linux; for PowerShell on Windows this is the manual check below);
-- the Nerd Font is installed and WezTerm loads the config and finds the font (macOS, Linux).
+- starship.toml, the Ghostty config, git config, ssh config and `github.pub` are byte-identical to the source;
+- the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;
+- every symlink chezmoi manages resolves;
+- a real interactive zsh session in a pseudo-terminal (`tests/shell-pty.py`) draws the prompt with this OS's logo, completes a path with Tab and offers an earlier command as a suggestion;
+- every alias is defined, completion, autosuggestions, syntax highlighting, history substring search, fzf and zoxide are loaded;
+- every mise tool is installed and comes first on PATH, in interactive and non-interactive zsh, and `JAVA_HOME` comes from mise.
 
-To run the same checks on a machine where you applied the setup:
-
-```sh
-tests/verify-zsh.sh                              # macOS, Linux, WSL
-pwsh -NoProfile -File tests/verify-pwsh.ps1      # Windows
-```
-
-Manual check on Windows (CI cannot drive a console there): open WezTerm, type a command, start typing it again and see the grey suggestion, press Tab and see the completion menu.
-
-Manual check for the Nerd Font in WezTerm (once per OS, especially Windows): open WezTerm and run
-
-```sh
-wezterm ls-fonts --text "$(printf '  ')"
-```
-
-or just look at the prompt: the OS logo, the branch icon and the `❯` must show as glyphs, not boxes.
+To run the same checks on a machine where you applied the setup: `tests/verify-zsh.sh`.
 
 ## Repo tour
 
 - `.chezmoiroot` - points chezmoi at the `chezmoi/` directory.
 - `chezmoi/` - the chezmoi source state:
-  - `dot_zshrc.tmpl`, `Documents/PowerShell/profile.ps1.tmpl` - the shell configs.
-  - `dot_config/starship.toml`, `dot_wezterm.lua` - the shared prompt and terminal config.
+  - `dot_zshenv.tmpl`, `dot_zshrc.tmpl` - the shell config.
+  - `dot_config/starship.toml`, `dot_config/ghostty/` - the prompt and terminal config.
+  - `dot_config/mise/config.toml.tmpl` - every CLI tool and runtime.
+  - `dot_config/git/`, `private_dot_ssh/` - git identity, ssh config and the GitHub public key.
+  - `dot_claude/`, `dot_codex/`, `dot_config/opencode/`, `dot_config/symlink_*`, `dot_pi/` - the links into `home/`.
   - `dot_agents/` - the skill lockfile and my own skills.
-  - `.chezmoidata/` - aliases, environment variables and package lists.
-  - `.chezmoiscripts/` - the per-OS install scripts.
-  - `.chezmoi.toml.tmpl`, `.chezmoiignore` - init-time settings and per-OS file selection.
-- `tests/` - the checks CI runs: `verify-zsh.sh`, `verify-pwsh.ps1`, `shell-pty.py` (interactive session), `no-secrets.sh`.
+  - `.chezmoiexternal.toml` - the zsh plugins.
+  - `.chezmoidata/` - aliases, environment variables and the apt list.
+  - `.chezmoiscripts/` - the apt (Linux) and mise install scripts.
+  - `.chezmoi.toml.tmpl` - init-time settings.
+- `home/` - files that are linked, not copied (agent instructions, Neovim, herdr, pi, opencode).
+- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `no-secrets.sh`.
 - `.github/workflows/chezmoi.yml` - the CI workflow.
-- `flake.nix`, `home.nix`, `modules/`, `home/`, `bootstrap.sh`, `rebuild.sh` - the legacy Nix setup.
+- `flake.nix`, `home.nix`, `modules/`, `bootstrap.sh`, `rebuild.sh` - the legacy Nix setup.
 
 ## Legacy: Nix and Home Manager (Linux)
 
@@ -211,9 +161,9 @@ My Ubuntu setup, managed with Nix and Home Manager.
 One repo, one command, and a fresh Ubuntu machine ends up configured the same way every time.
 It keeps working untouched until chezmoi replaces it.
 
-**Do not apply both on one machine.**
-Home Manager owns `~/.zshrc`, `~/.config/starship.toml` and `~/.config/wezterm` there, and chezmoi writes the same files.
-On a machine that still runs Home Manager, apply chezmoi only after removing those from `home.nix`, or apply selected files, such as `chezmoi apply ~/.agents/.skill-lock.json`.
+**Do not run a full `chezmoi apply` on a machine that still runs Home Manager.**
+Both own the same paths: `~/.zshrc`, `~/.zshenv`, `~/.config/starship.toml`, `~/.config/git/config`, `~/.ssh/config`, `~/.ssh/github.pub` and the links into `home/` (`~/.agents`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/{nvim,herdr,opencode}`, `~/.pi/agent/*`).
+Move such a machine over path by path, then retire Home Manager, or apply selected files only, such as `chezmoi apply ~/.config/ghostty/config.ghostty`.
 
 Modeled on [kunchenguid/dotfiles](https://github.com/kunchenguid/dotfiles) (macOS, nix-darwin), adapted for Ubuntu with only what I need.
 

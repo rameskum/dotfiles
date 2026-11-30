@@ -1,0 +1,11 @@
+# Managed by chezmoi (rameskum/dotfiles).
+# Keys live in the Bitwarden desktop SSH agent. A host is pinned to its key so
+# ssh doesn't offer every vault key and hit the server's MaxAuthTries limit.
+# A .pub IdentityFile only selects which agent key to use; no private key is
+# ever on disk.
+Host github.com
+  IdentitiesOnly yes
+  IdentityFile ~/.ssh/github.pub
+
+Host *
+  IdentityAgent ~/.bitwarden-ssh-agent.sock

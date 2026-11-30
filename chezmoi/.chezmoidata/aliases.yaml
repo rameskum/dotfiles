@@ -1,11 +1,9 @@
-# The one alias list. Rendered into ~/.zshrc (zsh) and the PowerShell profile
-# (functions that forward their arguments), see .chezmoitemplates/aliases.json.
+# The one alias list, rendered into ~/.zshrc (see .chezmoitemplates/aliases.json).
 #
 #   name      what you type
-#   command   what it runs; plain words only, no quotes or shell syntax, so the
-#             same string is valid in zsh and PowerShell
+#   command   what it runs; plain words only, no quotes or shell syntax
 #   requires  optional: only define the alias when this command is installed
-#   os        optional: only on these chezmoi OSes (linux, darwin, windows)
+#   os        optional: only on these chezmoi OSes (linux, darwin)
 aliases:
   - name: c
     command: clear
@@ -26,7 +24,23 @@ aliases:
     command: claude --dangerously-skip-permissions
   - name: co
     command: codex --full-auto
-  # macOS has `open` and PowerShell has `ii`; Linux needs one.
+  # eza (Linux; plain ls on macOS, where mise has no eza binary).
+  - name: ls
+    command: eza --icons=auto --git
+    requires: eza
+  - name: ll
+    command: eza -l --icons=auto --git
+    requires: eza
+  - name: la
+    command: eza -a --icons=auto --git
+    requires: eza
+  - name: lla
+    command: eza -la --icons=auto --git
+    requires: eza
+  - name: lt
+    command: eza --tree --icons=auto --git
+    requires: eza
+  # macOS has `open`; Linux needs one.
   - name: open
     command: xdg-open
     requires: xdg-open

@@ -1,0 +1,45 @@
+# Every CLI tool and language runtime, on Linux and macOS. Managed by chezmoi
+# (rameskum/dotfiles): edit with `chezmoi edit --apply ~/.config/mise/config.toml`.
+# After a change, chezmoi runs `mise install` and `mise prune`, so a tool taken
+# off this list is removed.
+[tools]
+chezmoi = "latest"
+
+# Shell
+starship = "latest"
+fzf = "latest"
+zoxide = "latest"
+
+# CLI
+ripgrep = "latest"
+fd = "latest"
+jq = "latest"
+bat = "latest"
+{{- if eq .chezmoi.os "linux" }}
+# eza publishes no macOS binary (mise would build it with cargo), so Linux only.
+eza = "latest"
+{{- end }}
+neovim = "latest"
+lazygit = "latest"
+gh = "latest"
+uv = "latest"
+opencode = "latest"
+
+# Runtimes
+node = "26"
+java = "25"
+bun = "latest"
+
+# Global npm CLIs (agent tooling and language servers)
+"npm:acpx" = "latest"
+"npm:backpass" = "latest"
+"npm:chrome-devtools-axi" = "latest"
+"npm:clerk" = "latest"
+"npm:gh-axi" = "latest"
+"npm:gnhf" = "latest"
+"npm:lavish-axi" = "latest"
+"npm:quota-axi" = "latest"
+"npm:tasks-axi" = "latest"
+"npm:pyright" = "latest"
+"npm:typescript" = "latest"
+"npm:typescript-language-server" = "latest"
