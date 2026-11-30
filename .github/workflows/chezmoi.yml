@@ -51,9 +51,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The runner image leaves /usr/share/zsh/vendor-completions world
+      # writable (it is 755 on a real Ubuntu), and compinit then refuses to
+      # load completion and stops at a prompt.
       - name: Install zsh (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y zsh
+        run: |
+          sudo apt-get install -y zsh
+          sudo chmod -R go-w /usr/share/zsh
 
       # Applied into a fresh temporary home, the README path minus the clone:
       # mise first, then chezmoi through mise. The Ubuntu image sets
