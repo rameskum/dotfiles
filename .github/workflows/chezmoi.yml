@@ -56,13 +56,22 @@ jobs:
         run: sudo apt-get install -y zsh
 
       # Applied into a fresh temporary home, the README path minus the clone:
-      # mise first, then chezmoi through mise.
+      # mise first, then chezmoi through mise. The Ubuntu image sets
+      # XDG_CONFIG_HOME to the runner's real home, which would make mise read
+      # its config from there; point every XDG dir at the fresh home instead.
       - name: mise, then chezmoi init --apply
         run: |
           home="$RUNNER_TEMP/home"
           mkdir -p "$home"
-          echo "TEST_HOME=$home" >> "$GITHUB_ENV"
-          export HOME="$home"
+          {
+            echo "TEST_HOME=$home"
+            echo "XDG_CONFIG_HOME=$home/.config"
+            echo "XDG_DATA_HOME=$home/.local/share"
+            echo "XDG_CACHE_HOME=$home/.cache"
+            echo "XDG_STATE_HOME=$home/.local/state"
+          } >> "$GITHUB_ENV"
+          export HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share" \
+            XDG_CACHE_HOME="$home/.cache" XDG_STATE_HOME="$home/.local/state"
           curl -fsSL https://mise.run | sh
           "$HOME/.local/bin/mise" x chezmoi@latest -- chezmoi init --apply --no-tty --source "$GITHUB_WORKSPACE"
 
