@@ -46,14 +46,19 @@ esac
 same() { # source path under chezmoi/, target path under $HOME
   cmp -s "$SRC/chezmoi/$1" "$HOME/$2" && pass "$2 matches source" || fail "$2 differs from source"
 }
-same dot_config/starship.toml .config/starship.toml
-same dot_config/ghostty/config.ghostty .config/ghostty/config.ghostty
-same dot_config/git/config .config/git/config
+same private_dot_config/starship.toml .config/starship.toml
+same private_dot_config/ghostty/config.ghostty .config/ghostty/config.ghostty
+same private_dot_config/git/config .config/git/config
 same private_dot_ssh/private_config .ssh/config
 same private_dot_ssh/private_github.pub .ssh/github.pub
 # ssh refuses a config that others can write.
 [ -z "$(find "$HOME/.ssh/config" \( -perm -020 -o -perm -002 \) -print)" ] \
   && pass ".ssh/config is not group or world writable" || fail ".ssh/config is group or world writable"
+# Directories that hold tokens and app state stay private to the user.
+for dir in .config .local .local/share; do
+  [ -n "$(find "$HOME/$dir" -prune -perm 700)" ] \
+    && pass "$dir is 0700" || fail "$dir is not 0700"
+done
 [ -f "$HOME/.agents/.skill-lock.json" ] && pass "skill lockfile present" || fail "skill lockfile missing"
 for skill in "$SRC"/chezmoi/dot_agents/skills/*/SKILL.md; do
   name=$(basename "$(dirname "$skill")")

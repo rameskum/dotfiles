@@ -1,7 +1,7 @@
 # What the install scripts put on a machine, besides the mise tools.
 #
-# CLI tools and language runtimes come from mise: chezmoi/dot_config/mise/config.toml.
-# zsh plugins come from chezmoi externals: chezmoi/.chezmoiexternal.toml.
+# CLI tools and language runtimes come from mise: chezmoi/private_dot_config/mise/config.toml.
+# zsh plugins come from chezmoi externals: chezmoi/private_dot_local/private_share/.chezmoiexternal.toml.
 # GUI apps (Ghostty, Bitwarden, ...) are installed by hand, see README.md.
 packages:
   # Linux only, installed with apt when missing. Everything here is either

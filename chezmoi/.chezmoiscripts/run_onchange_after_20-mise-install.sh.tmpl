@@ -5,7 +5,7 @@
 */ -}}
 {{- if .installPackages -}}
 #!/bin/sh
-# mise config: {{ include "dot_config/mise/config.toml.tmpl" | sha256sum }}
+# mise config: {{ include "private_dot_config/mise/config.toml.tmpl" | sha256sum }}
 set -eu
 
 MISE=$(command -v mise 2>/dev/null || true)
