@@ -1,23 +1,24 @@
 # Managed by chezmoi (rameskum/dotfiles). Edit with `chezmoi edit --apply ~/.zshrc`.
-# zsh on macOS, Linux and WSL. The PowerShell equivalent is the PowerShell profile.
+# zsh on Linux and macOS. ~/.zshenv holds PATH and the environment.
 
-# Homebrew: Apple Silicon, Intel macOS, Linuxbrew.
-for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
-  if [[ -x $brew_bin ]]; then
-    eval "$($brew_bin shellenv)"
-    break
-  fi
-done
-unset brew_bin
-
+# Login shells can reset PATH from /etc/profile after ~/.zshenv, so the user
+# directories go first again here.
 [[ -d $HOME/.local/bin ]] && path=("$HOME/.local/bin" $path)
+# pnpm's installer would write this block into ~/.zshrc itself.
+export PNPM_HOME=$HOME/.local/share/pnpm
+[[ -d $PNPM_HOME/bin ]] && path=("$PNPM_HOME/bin" $path)
+# LM Studio CLI (lms), appended so it shadows nothing.
+[[ -d $HOME/.lmstudio/bin ]] && path+=("$HOME/.lmstudio/bin")
+{{- if eq .chezmoi.os "linux" }}
+[[ -d /snap/bin ]] && path+=(/snap/bin)
+{{- end }}
 
-export EDITOR=nano
-{{ range $name, $value := .env -}}
-export {{ $name }}={{ $value | quote }}
-{{ end -}}
-# Bitwarden desktop SSH agent (unix socket). Windows uses a named pipe instead.
-[[ -S $HOME/.bitwarden-ssh-agent.sock ]] && export SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock
+# mise: the tools and runtimes in ~/.config/mise/config.toml, ahead of
+# everything else (it also sets JAVA_HOME).
+if (( $+commands[mise] )); then
+  eval "$(mise activate zsh)"
+fi
+typeset -U path
 
 # History
 HISTFILE=$HOME/.zsh_history
@@ -26,33 +27,29 @@ SAVEHIST=50000
 setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE AUTO_CD
 
 # Completion: case-insensitive, menu selection, coloured like ls.
-if [[ -n ${HOMEBREW_PREFIX:-} ]]; then
-  fpath=("$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
-fi
 autoload -Uz compinit && compinit
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
-# Plugins from Homebrew. Syntax highlighting is sourced last of the two that
-# wrap widgets, history-substring-search after it (both plugins say so).
-if [[ -n ${HOMEBREW_PREFIX:-} ]]; then
-  for plugin in \
-    zsh-autosuggestions/zsh-autosuggestions.zsh \
-    zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
-    zsh-history-substring-search/zsh-history-substring-search.zsh
-  do
-    [[ -r $HOMEBREW_PREFIX/share/$plugin ]] && source "$HOMEBREW_PREFIX/share/$plugin"
-  done
-  unset plugin
-fi
+# Plugins, cloned by chezmoi (chezmoi/.chezmoiexternal.toml). Syntax
+# highlighting is sourced last of the two that wrap widgets,
+# history-substring-search after it (both plugins say so).
+for plugin in \
+  zsh-autosuggestions/zsh-autosuggestions.zsh \
+  zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  zsh-history-substring-search/zsh-history-substring-search.zsh
+do
+  [[ -r $HOME/.local/share/zsh/plugins/$plugin ]] && source "$HOME/.local/share/zsh/plugins/$plugin"
+done
+unset plugin
 bindkey '^f' autosuggest-accept
 bindkey '^[[A' history-substring-search-up
 bindkey '^[[B' history-substring-search-down
 bindkey '^[OA' history-substring-search-up
 bindkey '^[OB' history-substring-search-down
 
-# Aliases: one list for every shell, chezmoi/.chezmoidata/aliases.yaml.
+# Aliases: one list, chezmoi/.chezmoidata/aliases.yaml.
 {{ range (includeTemplate "aliases.json" . | fromJson) -}}
 {{   $requires := get . "requires" -}}
 {{   if $requires }}(( $+commands[{{ $requires }}] )) && {{ end -}}

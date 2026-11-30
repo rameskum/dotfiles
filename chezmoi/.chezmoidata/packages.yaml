@@ -1,34 +1,13 @@
-# Everything the install scripts put on a machine. Nothing else is installed.
+# What the install scripts put on a machine, besides the mise tools.
 #
-# macOS, Linux and WSL use Homebrew; Windows uses WinGet.
-# `terminal` is WezTerm and the Nerd Font, per OS. It is skipped on WSL, where
-# the terminal and font live on the Windows side. On Linux WezTerm comes from
-# its own Linuxbrew tap (https://wezterm.org/install/linux.html).
+# CLI tools and language runtimes come from mise: chezmoi/dot_config/mise/config.toml.
+# zsh plugins come from chezmoi externals: chezmoi/.chezmoiexternal.toml.
+# GUI apps (Ghostty, Bitwarden, ...) are installed by hand, see README.md.
 packages:
-  formulae:
-    - starship
-    - fzf
-    - zoxide
-    - zsh-autosuggestions
-    - zsh-syntax-highlighting
-    - zsh-history-substring-search
-  terminal:
-    darwin:
-      taps: []
-      formulae: []
-      casks:
-        - wezterm
-        - font-jetbrains-mono-nerd-font
-    linux:
-      taps:
-        - wezterm/wezterm-linuxbrew
-      formulae:
-        - wezterm/wezterm-linuxbrew/wezterm
-      casks:
-        - font-jetbrains-mono-nerd-font
-  winget:
-    - wez.wezterm
-    - DEVCOM.JetBrainsMonoNerdFont
-    - Starship.Starship
-    - junegunn.fzf
-    - ajeetdsouza.zoxide
+  # Linux only, installed with apt when missing. Everything here is either
+  # needed before chezmoi runs (curl, git, zsh) or has no mise package (htop).
+  apt:
+    - curl
+    - git
+    - zsh
+    - htop

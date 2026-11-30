@@ -1,3 +1,2 @@
-# LF everywhere: chezmoi templates and shell scripts break on CRLF, and the
-# Windows CI runner would otherwise check files out with CRLF.
+# LF everywhere: chezmoi templates and shell scripts break on CRLF.
 * text=auto eol=lf

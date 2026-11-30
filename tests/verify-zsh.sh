@@ -1,6 +1,6 @@
 #!/bin/sh
-# Checks an applied zsh setup (macOS, Linux, WSL). Run it after
-# `chezmoi init --apply`, with HOME pointing at the applied home:
+# Checks an applied setup (Linux, macOS). Run it after `chezmoi init --apply`,
+# with HOME pointing at the applied home:
 #
 #   HOME=/tmp/home tests/verify-zsh.sh
 #
@@ -22,27 +22,52 @@ zsh_i() { zsh -i -c "$1" 2>&1; }
 
 [ -f "$HOME/.zshrc" ] || { echo "FAIL $HOME/.zshrc missing" >&2; exit 1; }
 
-# The OS logo the shared starship.toml puts in the prompt. The os module is off
-# in starship's defaults, so this glyph proves the config took effect.
-if [ "$(uname -s)" = Darwin ]; then
-  os_symbol=$(printf '\357\205\271') # U+F179
-elif [ "$(. /etc/os-release && echo "$ID")" = ubuntu ]; then
-  os_symbol=$(printf '\357\214\233') # U+F31B
-else
-  echo "FAIL no expected starship OS symbol for this OS (macOS and Ubuntu only)" >&2
-  exit 1
-fi
+# chezmoi comes from mise, which a plain sh does not have on PATH; zsh does,
+# through ~/.zshenv.
+CHEZMOI=$(command -v chezmoi || zsh -c 'command -v chezmoi' || true)
+[ -n "$CHEZMOI" ] || { echo "FAIL chezmoi not found" >&2; exit 1; }
 
-# Files: same bytes as the source, so every OS gets the same terminal and prompt.
-cmp -s "$SRC/chezmoi/dot_wezterm.lua" "$HOME/.wezterm.lua" \
-  && pass ".wezterm.lua matches source" || fail ".wezterm.lua differs from source"
-cmp -s "$SRC/chezmoi/dot_config/starship.toml" "$HOME/.config/starship.toml" \
-  && pass "starship.toml matches source" || fail "starship.toml differs from source"
+# The OS logo the shared starship.toml puts in the prompt. The os module is off
+# in starship's defaults, so this glyph proves the config took effect. Other
+# Linux distributions show starship's own symbol, so there the prompt
+# character stands in for it.
+os_id=$( [ "$(uname -s)" = Darwin ] && echo macos || (. /etc/os-release && echo "$ID") )
+case $os_id in
+  macos) os_symbol=$(printf '\357\205\271') ;;  # U+F179
+  ubuntu) os_symbol=$(printf '\357\214\233') ;; # U+F31B
+  debian) os_symbol=$(printf '\357\214\206') ;; # U+F306
+  *)
+    os_symbol=$(printf '\342\235\257') # U+276F, the prompt character
+    echo "skip OS logo check (no starship.toml symbol for $os_id)"
+    ;;
+esac
+
+# Files: same bytes as the source.
+same() { # source path under chezmoi/, target path under $HOME
+  cmp -s "$SRC/chezmoi/$1" "$HOME/$2" && pass "$2 matches source" || fail "$2 differs from source"
+}
+same dot_config/starship.toml .config/starship.toml
+same dot_config/ghostty/config.ghostty .config/ghostty/config.ghostty
+same dot_config/git/config .config/git/config
+same private_dot_ssh/private_config .ssh/config
+same private_dot_ssh/private_github.pub .ssh/github.pub
+# ssh refuses a config that others can write.
+[ -z "$(find "$HOME/.ssh/config" \( -perm -020 -o -perm -002 \) -print)" ] \
+  && pass ".ssh/config is not group or world writable" || fail ".ssh/config is group or world writable"
 [ -f "$HOME/.agents/.skill-lock.json" ] && pass "skill lockfile present" || fail "skill lockfile missing"
 for skill in "$SRC"/chezmoi/dot_agents/skills/*/SKILL.md; do
   name=$(basename "$(dirname "$skill")")
   cmp -s "$skill" "$HOME/.agents/skills/$name/SKILL.md" \
     && pass "own skill $name installed" || fail "own skill $name missing or differs from source"
+  [ -f "$HOME/.claude/skills/$name/SKILL.md" ] \
+    && pass "own skill $name linked for Claude" || fail "own skill $name not linked into ~/.claude/skills"
+done
+
+# Every symlink chezmoi manages resolves (the edit-in-place files under home/).
+links=$("$CHEZMOI" --source "$SRC" managed --include=symlinks --path-style=absolute)
+[ -n "$links" ] || fail "no managed symlinks"
+for link in $links; do
+  [ -e "$link" ] && pass "symlink ${link#"$HOME"/} resolves" || fail "symlink ${link#"$HOME"/} is dangling"
 done
 
 # A real interactive session in a pseudo-terminal: clean startup, the prompt is
@@ -52,7 +77,7 @@ python3 "$SRC/tests/shell-pty.py" "$os_symbol" || failures=$((failures + 1))
 # Aliases: every alias that applies here (and whose command exists) is defined.
 # Rendered first so a chezmoi failure fails the check instead of feeding the
 # loop an empty list.
-if ! aliases=$(chezmoi --source "$SRC" execute-template <"$SRC/tests/aliases.tmpl") || [ -z "$aliases" ]; then
+if ! aliases=$("$CHEZMOI" --source "$SRC" execute-template <"$SRC/tests/aliases.tmpl") || [ -z "$aliases" ]; then
   fail "could not render the alias list with chezmoi"
 fi
 printf '%s\n' "$aliases" | while IFS=$TAB read -r name requires; do
@@ -77,31 +102,31 @@ check "completion loaded (compinit)" '(( $+functions[compdef] )) && echo yes'
 check "case-insensitive completion matcher" 'zstyle -s :completion: matcher-list m && [[ $m == *a-zA-Z* ]] && echo yes'
 if zsh_i '(( $+commands[starship] ))' >/dev/null; then
   prompt=$(zsh_i "cd '$SRC' && STARSHIP_SHELL=zsh starship prompt")
-  case $prompt in *"$os_symbol"*) pass "starship prompt uses starship.toml (OS symbol)" ;; *) fail "starship prompt has no OS symbol from starship.toml: $prompt" ;; esac
+  case $prompt in *"$os_symbol"*) pass "starship prompt uses starship.toml" ;; *) fail "starship prompt is missing $os_symbol: $prompt" ;; esac
 else
   fail "starship not installed"
 fi
-if zsh_i '[[ -n ${HOMEBREW_PREFIX:-} ]]' >/dev/null; then
-  check "autosuggestions loaded" '(( $+functions[_zsh_autosuggest_start] )) && echo yes'
-  check "syntax highlighting loaded" '(( ${+ZSH_HIGHLIGHT_VERSION} )) && echo yes'
-  check "history substring search loaded" '(( $+functions[history-substring-search-up] )) && echo yes'
-  check "Ctrl+F accepts the suggestion" '[[ $(bindkey "^f") == *autosuggest-accept ]] && echo yes'
-else
-  fail "Homebrew not found: zsh plugins cannot be loaded"
-fi
-if zsh_i '(( $+commands[fzf] ))' >/dev/null; then
-  check "fzf Ctrl+R widget" '[[ $(bindkey "^r") == *fzf-history-widget ]] && echo yes'
-else
-  fail "fzf not installed"
-fi
-if zsh_i '(( $+commands[zoxide] ))' >/dev/null; then
-  check "zoxide z command" '(( $+functions[z] )) && echo yes'
-else
-  fail "zoxide not installed"
-fi
+check "autosuggestions loaded" '(( $+functions[_zsh_autosuggest_start] )) && echo yes'
+check "syntax highlighting loaded" '(( ${+ZSH_HIGHLIGHT_VERSION} )) && echo yes'
+check "history substring search loaded" '(( $+functions[history-substring-search-up] )) && echo yes'
+check "Ctrl+F accepts the suggestion" '[[ $(bindkey "^f") == *autosuggest-accept ]] && echo yes'
+check "fzf Ctrl+R widget" '[[ $(bindkey "^r") == *fzf-history-widget ]] && echo yes'
+check "zoxide z command" '(( $+functions[z] )) && echo yes'
+
+# mise: every tool in the config is installed and wins on PATH, in interactive
+# shells (mise activate) and non-interactive ones (shims, via ~/.zshenv).
+missing=$(zsh -i -c 'mise ls --current --missing --no-header' 2>/dev/null)
+[ -z "$missing" ] && pass "mise: every configured tool is installed" || fail "mise: missing tools: $missing"
+for tool in chezmoi starship fzf zoxide rg fd jq bat nvim lazygit gh uv node java bun; do
+  where=$(zsh_i "whence -p $tool" | tail -n 1)
+  case $where in */mise/*) pass "$tool from mise" ;; *) fail "$tool not from mise: ${where:-not found}" ;; esac
+done
+check "JAVA_HOME from mise" '[[ $JAVA_HOME == */mise/* ]] && echo yes'
+where=$(zsh -c 'whence -p starship' 2>&1 || true)
+case $where in */mise/*) pass "non-interactive zsh finds mise tools" ;; *) fail "non-interactive zsh: starship ${where:-not found}" ;; esac
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures check(s) failed" >&2
   exit 1
 fi
-echo "all zsh checks passed"
+echo "all checks passed"

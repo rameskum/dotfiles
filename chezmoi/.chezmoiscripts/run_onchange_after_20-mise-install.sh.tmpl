@@ -1,0 +1,30 @@
+{{- /*
+  Linux and macOS: install every tool in ~/.config/mise/config.toml, then
+  remove the ones no longer listed. The hash below is what makes chezmoi run
+  it again whenever that list changes.
+*/ -}}
+{{- if .installPackages -}}
+#!/bin/sh
+# mise config: {{ include "dot_config/mise/config.toml.tmpl" | sha256sum }}
+set -eu
+
+MISE=$(command -v mise 2>/dev/null || true)
+if [ -z "$MISE" ]; then
+  MISE=$HOME/.local/bin/mise
+  if [ ! -x "$MISE" ]; then
+    echo "Installing mise into ~/.local/bin (https://mise.run)"
+    curl -fsSL https://mise.run | sh
+  fi
+fi
+
+# Tools come from GitHub releases. A token avoids the anonymous API rate
+# limit on a full install; it is only used for this run, never written down.
+if [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
+  GITHUB_TOKEN=$(gh auth token 2>/dev/null || true)
+  [ -n "$GITHUB_TOKEN" ] && export GITHUB_TOKEN
+fi
+
+cd "$HOME"
+"$MISE" install
+"$MISE" prune --yes
+{{- end }}

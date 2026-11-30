@@ -1,8 +1,0 @@
-{{- /* Per-OS file selection. Paths are relative to $HOME. */ -}}
-{{ if eq .chezmoi.os "windows" }}
-.zshrc
-.chezmoiscripts/install-packages.sh
-{{ else }}
-Documents
-.chezmoiscripts/install-packages.ps1
-{{ end }}

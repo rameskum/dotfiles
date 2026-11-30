@@ -1,0 +1,24 @@
+# Managed by chezmoi (rameskum/dotfiles). Edit with `chezmoi edit --apply ~/.zshenv`.
+# Read by every zsh, including non-interactive ones (`ssh host cmd`, scripts),
+# so PATH and the environment are the same there as in a terminal.
+
+# mise shims let non-interactive shells run mise tools; interactive shells
+# also get `mise activate` from ~/.zshrc.
+[[ -d $HOME/.local/share/mise/shims ]] && path=("$HOME/.local/share/mise/shims" $path)
+[[ -d $HOME/.local/bin ]] && path=("$HOME/.local/bin" $path)
+{{- if eq .chezmoi.os "linux" }}
+[[ -d /snap/bin ]] && path+=(/snap/bin)
+{{- end }}
+typeset -U path
+
+export EDITOR=nano
+{{ range $name, $value := .env -}}
+export {{ $name }}={{ $value | quote }}
+{{ end -}}
+# Bitwarden desktop SSH agent. ~/.ssh/config points ssh at it as well.
+[[ -S $HOME/.bitwarden-ssh-agent.sock ]] && export SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock
+{{- if eq .chezmoi.os "linux" }}
+
+# Debian and Ubuntu run compinit in /etc/zsh/zshrc; ~/.zshrc runs it itself.
+skip_global_compinit=1
+{{- end }}

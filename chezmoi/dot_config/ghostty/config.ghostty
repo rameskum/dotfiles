@@ -1,0 +1,8 @@
+# Ghostty, Linux and macOS. Managed by chezmoi (rameskum/dotfiles).
+# No font-family: Ghostty's bundled JetBrains Mono and Nerd Font symbols are used.
+theme = Rose Pine Moon
+font-size = 15
+window-decoration = auto
+
+# Remote hosts have no xterm-ghostty terminfo: install it there on first ssh.
+shell-integration-features = ssh-terminfo,ssh-env

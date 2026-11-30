@@ -1,2 +1,7 @@
 result
 result-*
+__pycache__/
+
+# herdr writes its runtime state into ~/.config/herdr, which links here.
+home/.config/herdr/*
+!home/.config/herdr/config.toml
