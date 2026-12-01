@@ -62,11 +62,14 @@ UsePAM no
 EOF
 
 # Public-key login with only what the config and SSH_AUTH_SOCK provide.
+# Success is ssh reporting that it authenticated, not its exit status: on macOS
+# a non-root sshd accepts the key and then fails to set up its audit session.
 login() { # config file
-  SSH_AUTH_SOCK=$forwarded ssh -F "$1" -n \
+  SSH_AUTH_SOCK=$forwarded ssh -F "$1" -n -o LogLevel=VERBOSE \
     -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
     -o ProxyCommand="$sshd -i -e -f $tmp/sshd_config 2>$tmp/sshd.log" \
-    "$(id -un)@scratch.invalid" true >"$tmp/ssh.log" 2>&1
+    "$(id -un)@scratch.invalid" true >"$tmp/ssh.log" 2>&1 || true
+  grep -q '^Authenticated to ' "$tmp/ssh.log"
 }
 
 expect_login() { # description, config file
