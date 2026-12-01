@@ -12,20 +12,24 @@ umask 077 # the backup may hold tokens
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+cm() {
+  "$CHEZMOI_EXECUTABLE" --config "$CHEZMOI_CONFIG_FILE" --source "$CHEZMOI_WORKING_TREE" \
+    --destination "$CHEZMOI_DEST_DIR" "$@"
+}
 # The target state as real files, directories and links under $work/expected.
 # Its warnings are about the apply still in progress, so only show them on failure.
 mkdir "$work/expected"
-"$CHEZMOI_EXECUTABLE" --config "$CHEZMOI_CONFIG_FILE" --source "$CHEZMOI_WORKING_TREE" \
-  --destination "$CHEZMOI_DEST_DIR" archive --format=tar --exclude=scripts,externals \
-  >"$work/expected.tar" 2>"$work/errors" || { cat "$work/errors" >&2; exit 1; }
+cm archive --format=tar --exclude=scripts,externals >"$work/expected.tar" 2>"$work/errors" || { cat "$work/errors" >&2; exit 1; }
 tar -xmf "$work/expected.tar" -C "$work/expected" # -m: no "time in the future" noise
 # find lists a directory before its contents. So a link standing where a
 # directory belongs is moved first, and nothing behind it is ever touched.
 find "$work/expected" -mindepth 1 >"$work/entries"
 
 unchanged() { # expected, existing target
+  # Archived links have mode 0000, which macOS enforces on readlink, so the
+  # expected link target comes from chezmoi itself.
   if [ -L "$1" ]; then
-    [ -L "$2" ] && [ "$(readlink "$1")" = "$(readlink "$2")" ]
+    [ -L "$2" ] && [ "$(cm cat "$2")" = "$(readlink "$2")" ]
   elif [ -d "$1" ]; then
     [ -d "$2" ] && [ ! -L "$2" ]
   else
