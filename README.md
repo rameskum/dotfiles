@@ -28,6 +28,22 @@ Nothing else is installed.
 
 ## New machine
 
+The first apply replaces these paths if the machine already has them, directories with everything in them:
+
+- `~/.zshenv`, `~/.zshrc`
+- `~/.config/{nvim,herdr}` (whole directories become links), `~/.config/{starship.toml,ghostty/config.ghostty,git/config,mise/config.toml}`, `~/.config/opencode/{AGENTS.md,opencode.jsonc}`
+- `~/.ssh/{config,github.pub}`
+- `~/.claude/CLAUDE.md`, `~/.claude/skills/{babysit,goodnight}`, `~/.codex/AGENTS.md`
+- `~/.pi/agent/{extensions,themes}` (whole directories become links), `~/.pi/agent/{models.json,settings.json}`
+- `~/.agents/.skill-lock.json`, `~/.agents/skills/{babysit,goodnight}/SKILL.md`
+
+Before writing anything, it moves each one that differs from what it is about to write into `~/.dotfiles-backup/<timestamp>/`, under the same relative path, and prints what it moved.
+A link or file standing where one of their parent directories belongs (a symlinked `~/.config`, say) is moved there too.
+Copy back anything you want to keep: put it into the repo, or into the new file or directory.
+
+This happens once (a machine that applied this setup before the backup existed gets it on its next apply).
+Applying selected files only (`chezmoi apply <path>`) makes no backup.
+
 ### Linux (Ubuntu, Debian)
 
 1. Prerequisites (Debian has no `sudo` by default; install it as root first):
@@ -127,7 +143,7 @@ HOME=$home DOTFILES_SKIP_INSTALL=1 ~/.local/bin/mise x chezmoi@latest -- chezmoi
 
 ## Checking it works
 
-CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout on `ubuntu-latest` and `macos-latest`: mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/verify-zsh.sh` and checks that a second apply changes nothing. `verify-zsh.sh` checks:
+CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout on `ubuntu-latest` and `macos-latest`: mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup). `verify-zsh.sh` checks:
 
 - starship.toml, the Ghostty config, git config, ssh config and `github.pub` are byte-identical to the source;
 - the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;
@@ -150,10 +166,10 @@ To run the same checks on a machine where you applied the setup: `tests/verify-z
   - `dot_agents/` - the skill lockfile and my own skills.
   - `private_dot_local/private_share/.chezmoiexternal.toml` - the zsh plugins.
   - `.chezmoidata/` - aliases, environment variables and the apt list.
-  - `.chezmoiscripts/` - the apt (Linux) and mise install scripts.
+  - `.chezmoiscripts/` - the first-apply backup, and the apt (Linux) and mise install scripts.
   - `.chezmoi.toml.tmpl` - init-time settings.
 - `home/` - files that are linked, not copied (agent instructions, Neovim, herdr, pi, opencode).
-- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `no-secrets.sh`.
+- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `backup.sh`, `no-secrets.sh`.
 - `.github/workflows/chezmoi.yml` - the CI workflow.
 - `flake.nix`, `home.nix`, `modules/`, `bootstrap.sh`, `rebuild.sh` - the legacy Nix setup.
 
