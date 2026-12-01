@@ -95,7 +95,9 @@ Update everything with `mise upgrade`.
 - Third-party skills are not stored here. `npx -y skills update -g -y` reinstalls every skill in the lockfile into `~/.agents/skills` and links each into `~/.claude/skills`. It installs the latest version of each skill and records the commit it got, so the lockfile changes; `chezmoi re-add` it afterwards.
 - My own skills go in `chezmoi/dot_agents/skills/<name>/SKILL.md`, plus a `chezmoi/dot_claude/skills/symlink_<name>` link so Claude Code sees them. `chezmoi apply` copies them to `~/.agents/skills/`.
   On the legacy Nix setup, `~/.agents` links to `home/.agents`, so each own skill also has a symlink `home/.agents/skills/<name>` pointing at its `chezmoi/dot_agents/skills/<name>` directory.
-- My own skills: `goodnight` (run `/goodnight [focus]` from a Firstmate home before bed for an overnight review, issue and fix run across my 3 most recently pushed repos, with a Lavish morning report).
+- My own skills:
+  - `goodnight` (run `/goodnight [focus]` from a Firstmate home before bed for an overnight review, issue and fix run across my 3 most recently pushed repos, with a Lavish morning report).
+  - `babysit` (type `babysit [instructions] [until <time>]` to a Firstmate home to let it keep the backlog moving and merge routine PRs for me until I type `stop`; anything risky or critical waits for me, and `stop` renders a short Lavish report).
 
 ### Switches
 
