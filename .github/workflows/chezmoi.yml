@@ -80,6 +80,15 @@ jobs:
           curl -fsSL https://mise.run | sh
           "$HOME/.local/bin/mise" x chezmoi@latest -- chezmoi init --apply --no-tty --source "$GITHUB_WORKSPACE"
 
+      # Runs on both OSes because their ssh versions differ. macOS ships sshd;
+      # the Linux image may not.
+      - name: Install sshd (Linux)
+        if: runner.os == 'Linux'
+        run: command -v sshd || sudo apt-get install -y openssh-server
+
+      - name: ssh uses the Bitwarden agent only when its socket exists
+        run: tests/ssh-agent.sh
+
       - name: Check the applied setup
         run: |
           export HOME="$TEST_HOME"

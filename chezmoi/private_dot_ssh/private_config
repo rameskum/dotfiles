@@ -7,5 +7,7 @@ Host github.com
   IdentitiesOnly yes
   IdentityFile ~/.ssh/github.pub
 
-Host *
+# IdentityAgent overrides SSH_AUTH_SOCK, so set it only when the Bitwarden socket
+# exists; otherwise another agent (e.g. a forwarded one) stays in use.
+Match host * exec "test -S ~/.bitwarden-ssh-agent.sock"
   IdentityAgent ~/.bitwarden-ssh-agent.sock
