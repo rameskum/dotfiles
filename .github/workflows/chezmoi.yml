@@ -19,7 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: No secret values in the repo
+      - name: The secret check catches every shape it should
+        run: tests/no-secrets-selftest.sh
+      - name: No secret values in any tracked file
         run: tests/no-secrets.sh
       - name: Install mise
         run: |

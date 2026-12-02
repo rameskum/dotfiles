@@ -169,7 +169,7 @@ To run the same checks on a machine where you applied the setup: `tests/verify-z
   - `.chezmoiscripts/` - the first-apply backup, and the apt (Linux) and mise install scripts.
   - `.chezmoi.toml.tmpl` - init-time settings.
 - `home/` - files that are linked, not copied (agent instructions, Neovim, herdr, pi, opencode).
-- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `backup.sh`, `no-secrets.sh`.
+- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `backup.sh`, `no-secrets.sh` (all tracked files) and its `no-secrets-selftest.sh`.
 - `.github/workflows/chezmoi.yml` - the CI workflow.
 - `flake.nix`, `home.nix`, `modules/`, `bootstrap.sh`, `rebuild.sh` - the legacy Nix setup.
 
