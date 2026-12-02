@@ -149,7 +149,7 @@ CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout
 - the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;
 - every symlink chezmoi manages resolves;
 - a real interactive zsh session in a pseudo-terminal (`tests/shell-pty.py`) draws the prompt with this OS's logo, completes a path with Tab and offers an earlier command as a suggestion;
-- every alias is defined, completion, autosuggestions, syntax highlighting, history substring search, fzf and zoxide are loaded;
+- every alias that applies here is defined with the command from `aliases.yaml`; completion, autosuggestions, syntax highlighting, history substring search, fzf and zoxide are loaded;
 - every mise tool is installed and comes first on PATH, in interactive and non-interactive zsh, and `JAVA_HOME` comes from mise.
 
 To run the same checks on a machine where you applied the setup: `tests/verify-zsh.sh`.
