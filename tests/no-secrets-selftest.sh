@@ -21,6 +21,9 @@ pk="PRIVATE KEY"
 shapes="quoted-json-key|{\"apiKey\": \"${filler}\"}
 unquoted-yaml|API_TOKEN: ${filler}
 unquoted-env|export MY_SECRET=${filler}
+aws-secret|aws_secret_access_key = ${filler}
+secret-key-env|SECRET_KEY=\"${filler}\"
+password-suffix|DB_PASSWORD_PROD=${filler}
 single-quoted|password = '${filler}'
 hyphen-provider-key|sk-ant-api03-${filler}-${filler}
 openai-project-key|sk-proj-${filler}_${filler}
