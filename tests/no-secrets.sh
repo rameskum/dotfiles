@@ -18,10 +18,11 @@ assign='(api[_-]?key|secret|token|passw(or)?d)[A-Za-z0-9_-]*["'"'"']?[[:space:]]
 pattern="$formats|$assign"
 
 # This script holds the patterns itself, so it is excluded.
-hits=$(git ls-files | grep -v '^tests/no-secrets.sh$' | xargs grep -nsEi -e "$pattern" || true)
-if [ -n "$hits" ]; then
-  echo "possible secrets:" >&2
-  echo "$hits" >&2
-  exit 1
-fi
+status=0
+hits=$(git grep -nEi -e "$pattern" -- . ':!tests/no-secrets.sh') || status=$?
+case $status in
+  0) echo "possible secrets:" >&2; echo "$hits" >&2; exit 1 ;;
+  1) ;;
+  *) echo "secret scan failed (git grep exit $status)" >&2; exit "$status" ;;
+esac
 echo "ok   no secret-looking values in any tracked file"

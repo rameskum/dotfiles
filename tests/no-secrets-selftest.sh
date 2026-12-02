@@ -30,7 +30,6 @@ openai-project-key|sk-proj-${filler}_${filler}
 github-token|ghp_${filler}abcd
 aws-key|${aws}0123456789ABCDEF
 private-key|-----BEGIN OPENSSH ${pk}-----"
-dirs="home chezmoi .github tests ."
 
 echo "clean" > README.md
 git add -A
@@ -45,7 +44,7 @@ git add -A
 sh tests/no-secrets.sh >/dev/null 2>&1 || { echo "FAIL control: allowed references rejected" >&2; exit 1; }
 git rm -q -f allowed.txt
 
-for dir in $dirs; do
+for dir in home chezmoi .github tests 'Application Support' .; do
   while IFS='|' read -r name value; do
     mkdir -p "$dir"
     printf '%s\n' "$value" > "$dir/probe.txt"
@@ -60,4 +59,4 @@ $shapes
 EOF
 done
 [ ! -e "$scratch/failed" ] || exit 1
-echo "ok   no-secrets.sh catches every shape in home/, chezmoi/, .github/, tests/ and the root"
+echo "ok   no-secrets.sh catches every shape in home/, chezmoi/, .github/, tests/, a path with a space and the root"
