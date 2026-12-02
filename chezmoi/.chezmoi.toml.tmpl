@@ -10,9 +10,12 @@
   subdirectory that .chezmoiroot points at.
 
   umask 022 makes every machine get the same modes (macOS already uses 022;
-  Ubuntu's 002 would make managed directories group-writable), so chezmoi
-  never loosens a directory that already exists. ~/.config, ~/.local and
-  ~/.local/share are private_ in the source and stay 0700.
+  Ubuntu's 002 would make managed directories group-writable). chezmoi also
+  sets that mode on directories that already exist, so a managed directory
+  without private_ in the source becomes 0755 even if it was 0700. Directories
+  that hold tokens or app state (~/.config, ~/.local, ~/.local/share, ~/.ssh,
+  ~/.claude, ~/.codex, ~/.pi, ~/.pi/agent, ~/.agents) are therefore private_
+  and 0700.
 */ -}}
 sourceDir = {{ .chezmoi.workingTree | quote }}
 umask = 0o022
