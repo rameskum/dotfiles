@@ -2,8 +2,8 @@ name: chezmoi
 
 # Proves the README new-machine path on clean Linux and macOS: mise, then
 # `chezmoi init --apply` (chezmoi run through mise), then the same checks a
-# person would run. A second apply must change nothing. The Nix/home-manager
-# setup is not touched.
+# person would run. A second apply must change nothing, and a first apply over
+# existing files must back them up. The Nix/home-manager setup is not touched.
 
 on:
   pull_request:
@@ -29,7 +29,7 @@ jobs:
       # script is the same on both OSes.
       - name: shellcheck the test scripts and the rendered install scripts
         run: |
-          shellcheck tests/*.sh
+          shellcheck tests/*.sh chezmoi/.chezmoiscripts/*.sh
           for script in chezmoi/.chezmoiscripts/*.sh.tmpl; do
             out="$RUNNER_TEMP/$(basename "$script" .tmpl)"
             mise x chezmoi@latest -- chezmoi --source "$GITHUB_WORKSPACE" execute-template \
@@ -100,3 +100,9 @@ jobs:
           diff=$(chezmoi diff --no-pager)
           if [ -n "$diff" ]; then echo "$diff"; exit 1; fi
           chezmoi verify
+
+      # Its own throwaway homes, seeded with files a first apply replaces.
+      - name: A first apply backs up existing files
+        run: |
+          export HOME="$TEST_HOME"
+          "$HOME/.local/bin/mise" x chezmoi@latest -- tests/backup.sh
