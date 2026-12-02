@@ -137,13 +137,13 @@ HOME=$home DOTFILES_SKIP_INSTALL=1 ~/.local/bin/mise x chezmoi@latest -- chezmoi
 - The prerequisites above: apt packages on Linux, mise, `chsh` to zsh.
 - GUI apps: Ghostty (snap on Linux, `.dmg` on macOS), Bitwarden, anything else.
 - Secrets. Nothing secret is in this repo and nothing is rendered into a file:
-  - SSH keys live in the Bitwarden desktop SSH agent. `~/.ssh/config` points ssh at `~/.bitwarden-ssh-agent.sock` and pins `github.com` to `~/.ssh/github.pub` (a public key).
+  - SSH keys live in the Bitwarden desktop SSH agent. `~/.ssh/config` points ssh at `~/.bitwarden-ssh-agent.sock` when that socket exists (otherwise the agent in `SSH_AUTH_SOCK` is used) and pins `github.com` to `~/.ssh/github.pub` (a public key).
   - Infisical is used at runtime: install the CLI and log in. `~/.zshenv` exports `INFISICAL_DOMAIN`.
 - Third-party agent skills (reinstall from the lockfile).
 
 ## Checking it works
 
-CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout on `ubuntu-latest` and `macos-latest`: mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup). `verify-zsh.sh` checks:
+CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout on `ubuntu-latest` and `macos-latest`: mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/ssh-agent.sh` (the ssh config uses the Bitwarden agent only when its socket exists, and an agent in `SSH_AUTH_SOCK` works without it) and `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup). `verify-zsh.sh` checks:
 
 - starship.toml, the Ghostty config, git config, ssh config and `github.pub` are byte-identical to the source;
 - the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;

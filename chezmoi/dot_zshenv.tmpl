@@ -15,7 +15,7 @@ export EDITOR=nano
 {{ range $name, $value := .env -}}
 export {{ $name }}={{ $value | quote }}
 {{ end -}}
-# Bitwarden desktop SSH agent. ~/.ssh/config points ssh at it as well.
+# Bitwarden desktop SSH agent. ~/.ssh/config applies the same socket test.
 [[ -S $HOME/.bitwarden-ssh-agent.sock ]] && export SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock
 {{- if eq .chezmoi.os "linux" }}
 
