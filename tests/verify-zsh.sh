@@ -79,25 +79,32 @@ done
 # drawn, Tab completes, an earlier command comes back as a suggestion.
 python3 "$SRC/tests/shell-pty.py" "$os_symbol" || failures=$((failures + 1))
 
-# Aliases: every alias that applies here (and whose command exists) is defined.
-# Rendered first so a chezmoi failure fails the check instead of feeding the
-# loop an empty list.
+# Aliases: every alias that applies here (and whose command exists) is defined
+# with the command from aliases.yaml. Rendered first so a chezmoi failure fails
+# the check instead of feeding the loop an empty list.
 if ! aliases=$("$CHEZMOI" --source "$SRC" execute-template <"$SRC/tests/aliases.tmpl") || [ -z "$aliases" ]; then
   fail "could not render the alias list with chezmoi"
 fi
-printf '%s\n' "$aliases" | while IFS=$TAB read -r name requires; do
+# The value comes from stdout only: a non-tty interactive zsh always prints
+# warnings on stderr, which must not count as an alias. `requires` is last
+# because read collapses an empty tab-separated field in the middle.
+while IFS=$TAB read -r name command requires; do
   [ -n "$name" ] || continue
   if [ -n "$requires" ] && ! zsh_i "(( \$+commands[$requires] ))" >/dev/null; then
     echo "skip alias $name ($requires not installed)"
     continue
   fi
-  if zsh_i "alias -- $name" | grep -q .; then
-    echo "ok   alias $name"
+  actual=$(zsh -i -c 'print -r -- ${aliases[$1]-UNDEFINED}' zsh "$name" 2>/dev/null </dev/null | tail -n 1)
+  if [ "$actual" = "$command" ]; then
+    pass "alias $name"
+  elif [ "$actual" = UNDEFINED ]; then
+    fail "alias $name not defined"
   else
-    echo "FAIL alias $name not defined" >&2
-    exit 1
+    fail "alias $name is '$actual', expected '$command'"
   fi
-done || failures=$((failures + 1))
+done <<EOF_ALIASES
+$aliases
+EOF_ALIASES
 
 # Completion, suggestions, highlighting, fzf, zoxide, prompt.
 check() { # description, zsh snippet that must print "yes"
