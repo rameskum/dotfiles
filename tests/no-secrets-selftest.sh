@@ -16,6 +16,8 @@ git config user.email test@example.invalid
 git config user.name test
 
 filler=AbCdEf0123456789AbCdEf0123456789
+aws=AKIA
+pk="PRIVATE KEY"
 shapes="quoted-json-key|{\"apiKey\": \"${filler}\"}
 unquoted-yaml|API_TOKEN: ${filler}
 unquoted-env|export MY_SECRET=${filler}
@@ -23,8 +25,8 @@ single-quoted|password = '${filler}'
 hyphen-provider-key|sk-ant-api03-${filler}-${filler}
 openai-project-key|sk-proj-${filler}_${filler}
 github-token|ghp_${filler}abcd
-aws-key|AKIA0123456789ABCDEF
-private-key|-----BEGIN OPENSSH PRIVATE KEY-----"
+aws-key|${aws}0123456789ABCDEF
+private-key|-----BEGIN OPENSSH ${pk}-----"
 dirs="home chezmoi .github tests ."
 
 echo "clean" > README.md
