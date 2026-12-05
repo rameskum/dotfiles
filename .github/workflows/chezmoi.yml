@@ -3,7 +3,7 @@ name: chezmoi
 # Proves the README new-machine path on clean Linux and macOS: mise, then
 # `chezmoi init --apply` (chezmoi run through mise), then the same checks a
 # person would run. A second apply must change nothing, and a first apply over
-# existing files must back them up. The Nix/home-manager setup is not touched.
+# existing files must back them up.
 
 on:
   pull_request:
