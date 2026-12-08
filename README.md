@@ -16,8 +16,9 @@ Every CLI tool and language runtime comes from [mise](https://mise.jdx.dev), so 
 | CLI tools and runtimes | mise, `~/.config/mise/config.toml` | same, without eza |
 | Terminal | Ghostty, `~/.config/ghostty/config.ghostty` (it bundles JetBrains Mono and the Nerd Font symbols) | same |
 | git, ssh | `~/.config/git/config`; `~/.ssh/config` with the Bitwarden SSH agent | same |
-| Agent config | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, opencode, pi, herdr, Neovim: symlinks into `home/` in this repo | same |
+| Agent config | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, opencode `AGENTS.md`: rendered from `home/AGENTS.md` plus the [brain](https://github.com/rameskum/brain) index. opencode config, pi, herdr, Neovim: symlinks into `home/` in this repo | same |
 | Agent skills | `~/.agents/.skill-lock.json`, my own skills, linked into `~/.claude/skills` | same |
+| Brain | `~/brain`, a clone of the private [brain](https://github.com/rameskum/brain) repo, synced every 15 minutes by a systemd user timer | same, with a launchd agent |
 
 mise installs, from `chezmoi/private_dot_config/mise/config.toml`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode; node, Java and bun; and my global npm CLIs (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
 On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh htop`).
@@ -33,6 +34,7 @@ The first apply replaces these paths if the machine already has them, directorie
 - `~/.claude/CLAUDE.md`, `~/.claude/skills/{babysit,goodnight}`, `~/.codex/AGENTS.md`
 - `~/.pi/agent/{extensions,themes}` (whole directories become links), `~/.pi/agent/{models.json,settings.json}`
 - `~/.agents/.skill-lock.json`, `~/.agents/skills/{babysit,goodnight}/SKILL.md`
+- `~/.config/systemd/user/brain-sync.{service,timer}` (Linux), `~/Library/LaunchAgents/dev.rameskum.brain-sync.plist` (macOS)
 
 Before writing anything, it moves each one that differs from what it is about to write into `~/.dotfiles-backup/<timestamp>/`, under the same relative path, and prints what it moved.
 A link or file standing where one of their parent directories belongs (a symlinked `~/.config`, say) is moved there too.
@@ -58,6 +60,7 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
 
 3. Make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and in.
 4. Install by hand: Ghostty (`sudo snap install ghostty --classic`) and Bitwarden (turn its SSH agent on).
+5. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
 
 ### macOS
 
@@ -70,6 +73,7 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
    ```
 
 3. Install Bitwarden by hand and turn its SSH agent on.
+4. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
 
 zsh is already the login shell. eza is not installed on macOS, because it publishes no macOS binary, so `ls` stays plain.
 
@@ -86,7 +90,8 @@ chezmoi diff                                 # what an apply would change
 
 - `.zshrc`, `.zshenv` and the mise config are templates. `chezmoi re-add` skips templates, so always change them with `chezmoi edit`.
 - Plain files (`~/.config/starship.toml`, `~/.config/ghostty/config.ghostty`, `~/.agents/.skill-lock.json`) can also be edited in place and pulled back with `chezmoi re-add <file>`.
-- The files under `home/` are not copied: chezmoi links `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/{AGENTS.md,opencode.jsonc}`, `~/.config/nvim`, `~/.config/herdr` and `~/.pi/agent/{themes,extensions,models.json,settings.json}` straight to them. Editing either side edits the repo, and apps that rewrite their own files (pi, lazy.nvim) keep working.
+- `home/AGENTS.md` is the one set of agent instructions. `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.config/opencode/AGENTS.md` are rendered from it, followed by `~/brain/INDEX.md` when that file exists. Edit `home/AGENTS.md`, then `chezmoi apply`; the brain sync also renders them every 15 minutes, overwriting edits made to the rendered files.
+- The other files under `home/` are not copied: chezmoi links `~/.config/opencode/opencode.jsonc`, `~/.config/nvim`, `~/.config/herdr` and `~/.pi/agent/{themes,extensions,models.json,settings.json}` straight to them. Editing either side edits the repo, and apps that rewrite their own files (pi, lazy.nvim) keep working.
 - To use a clone somewhere else (for example `~/github/rameskum/dotfiles`), run `chezmoi init --source <that clone>` once. Later runs keep using it.
 
 ### Aliases
@@ -102,6 +107,15 @@ Edit `chezmoi/private_dot_config/mise/config.toml.tmpl` (`chezmoi edit ~/.config
 chezmoi then runs `mise install` and `mise prune`, so a tool taken off the list is removed.
 Update everything with `mise upgrade`.
 
+### Brain
+
+`chezmoi apply` clones `git@github.com:rameskum/brain.git` to `~/brain` and turns on the 15-minute schedule (on Linux it also enables lingering for your user, so the timer runs without a session). No root is needed.
+Each run executes `~/brain/bin/brain-sync` (with `--homelab ~/github/rameskum/homelab` on `hlx-prod-ubun-01` only), then renders the agent instruction files again.
+
+- Git access is the Bitwarden SSH agent. Without it the clone fails (on a new machine that is the first apply; run `chezmoi apply` again once the agent is on), and while it is locked the sync logs a failure and retries.
+- Log: `journalctl --user -u brain-sync` (Linux), `~/Library/Logs/brain-sync.log` (macOS).
+- Cursor has no global instruction file, so the index does not reach it.
+
 ### Agent skills
 
 - `~/.agents/.skill-lock.json` is tracked: after installing or updating skills, run `chezmoi re-add ~/.agents/.skill-lock.json`.
@@ -113,13 +127,15 @@ Update everything with `mise upgrade`.
 
 ### Switches
 
-Set these in the environment of the first `chezmoi init`:
+Set `DOTFILES_SKIP_INSTALL` in the environment of the first `chezmoi init`:
 
 | Variable | Effect |
 | --- | --- |
 | `DOTFILES_SKIP_INSTALL=1` | Do not run the install scripts (apt, mise). |
 
 It is stored in `~/.config/chezmoi/chezmoi.toml`; re-run `chezmoi init` to change it.
+
+`DOTFILES_SKIP_BRAIN=1` is read during the apply itself: it skips the brain clone and schedule, for machines with no access to the repo (CI).
 
 ### Try a change without touching your home
 
@@ -158,12 +174,13 @@ To run the same checks on a machine where you applied the setup: `tests/verify-z
   - `private_dot_config/starship.toml`, `private_dot_config/ghostty/` - the prompt and terminal config.
   - `private_dot_config/mise/config.toml.tmpl` - every CLI tool and runtime.
   - `private_dot_config/git/`, `private_dot_ssh/` - git identity, ssh config and the GitHub public key.
-  - `private_dot_claude/`, `private_dot_codex/`, `private_dot_config/opencode/`, `private_dot_config/symlink_*`, `private_dot_pi/` - the links into `home/`.
+  - `private_dot_claude/`, `private_dot_codex/`, `private_dot_config/opencode/`, `private_dot_config/symlink_*`, `private_dot_pi/` - the links into `home/`, and the rendered agent instructions (`.chezmoitemplates/agents.md`).
   - `private_dot_agents/` - the skill lockfile and my own skills.
   - `private_dot_local/private_share/.chezmoiexternal.toml` - the zsh plugins.
   - `.chezmoidata/` - aliases, environment variables and the apt list.
-  - `.chezmoiscripts/` - the first-apply backup, and the apt (Linux) and mise install scripts.
+  - `.chezmoiscripts/` - the first-apply backup, the apt (Linux) and mise install scripts, and the brain clone and schedule.
+  - `private_dot_config/systemd/`, `private_Library/` - the brain sync timer (Linux) and launchd agent (macOS).
   - `.chezmoi.toml.tmpl` - init-time settings.
-- `home/` - files that are linked, not copied (agent instructions, Neovim, herdr, pi, opencode).
+- `home/` - the agent instructions (rendered) and files that are linked, not copied (Neovim, herdr, pi, opencode).
 - `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `backup.sh`, `no-secrets.sh` (all tracked files) and its `no-secrets-selftest.sh`.
 - `.github/workflows/chezmoi.yml` - the CI workflow.

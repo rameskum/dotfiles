@@ -46,9 +46,9 @@ seed .pi/agent/settings.json
 seed .claude/CLAUDE.md
 seed ".zshrc"
 # Left alone: already identical, already the expected link, or not managed.
-mkdir -p "$home/.config/ghostty" "$home/.codex"
+mkdir -p "$home/.config/ghostty" "$home/.config/opencode"
 cp "$SRC/chezmoi/private_dot_config/starship.toml" "$home/.config/starship.toml"
-ln -s "$SRC/home/AGENTS.md" "$home/.codex/AGENTS.md"
+ln -s "$SRC/home/.config/opencode/opencode.jsonc" "$home/.config/opencode/opencode.jsonc"
 echo "not managed" >"$home/.config/ghostty/mine.conf"
 # A link where chezmoi wants a directory: the link itself is replaced, so it is
 # backed up, and nothing behind it is touched.
@@ -73,7 +73,7 @@ done
 [ -L "$home/.config/nvim" ] && [ "$(readlink "$home/.config/nvim")" = "$SRC/home/.config/nvim" ] \
   && pass ".config/nvim is now the managed link" || fail ".config/nvim is not the managed link"
 
-for path in .config/starship.toml .codex/AGENTS.md .config/ghostty/mine.conf; do
+for path in .config/starship.toml .config/opencode/opencode.jsonc .config/ghostty/mine.conf; do
   [ ! -e "$backup/$path" ] && [ ! -L "$backup/$path" ] && [ -e "$home/$path" ] \
     && pass "$path left in place" || fail "$path was moved"
 done

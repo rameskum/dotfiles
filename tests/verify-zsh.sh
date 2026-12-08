@@ -68,6 +68,12 @@ for skill in "$SRC"/chezmoi/private_dot_agents/skills/*/SKILL.md; do
     && pass "own skill $name linked for Claude" || fail "own skill $name not linked into ~/.claude/skills"
 done
 
+# The agent instruction files are rendered copies that carry home/AGENTS.md.
+for file in .claude/CLAUDE.md .codex/AGENTS.md .config/opencode/AGENTS.md; do
+  [ ! -L "$HOME/$file" ] && grep -qF 'Read the brain file before acting on its topic.' "$HOME/$file" \
+    && pass "$file carries the shared instructions" || fail "$file lacks the shared instructions"
+done
+
 # Every symlink chezmoi manages resolves (the edit-in-place files under home/).
 links=$("$CHEZMOI" --source "$SRC" managed --include=symlinks --path-style=absolute)
 [ -n "$links" ] || fail "no managed symlinks"
