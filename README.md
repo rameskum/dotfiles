@@ -131,7 +131,7 @@ Set `DOTFILES_SKIP_INSTALL` in the environment of the first `chezmoi init`:
 
 | Variable | Effect |
 | --- | --- |
-| `DOTFILES_SKIP_INSTALL=1` | Do not run the install scripts (apt, mise). |
+| `DOTFILES_SKIP_INSTALL=1` | Do not run the install scripts (apt, mise) or the brain clone and schedule. |
 
 It is stored in `~/.config/chezmoi/chezmoi.toml`; re-run `chezmoi init` to change it.
 

@@ -24,6 +24,7 @@
 
 ## Maintaining this file
 
+This file is rendered from `home/AGENTS.md` in `rameskum/dotfiles`; make edits there. Edits to the rendered copy are overwritten by the 15-minute brain sync.
 Keep this file for knowledge useful to almost every future agent session in this project.
 Do not repeat what the codebase already shows; point to the authoritative file or command instead.
 Prefer rewriting or pruning existing entries over appending new ones.
