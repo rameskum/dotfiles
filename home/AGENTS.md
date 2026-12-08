@@ -18,6 +18,7 @@
 
 `~/brain` (`rameskum/brain`) holds what is true about the owner, their machines and what already runs on them. Its index is at the end of these instructions; if it is not there, read `~/brain/INDEX.md`.
 
+- Before deploying, adding or configuring any service, read `~/brain/machines/services.md` and use what already runs there; `rameskum/homelab` is the source of truth for how it is set up.
 - Read the brain file before acting on its topic.
 - A lasting fact that matters outside the current project goes to the brain as a pull request, never a push to `main`.
 - Facts specific to one repo stay in that repo.
