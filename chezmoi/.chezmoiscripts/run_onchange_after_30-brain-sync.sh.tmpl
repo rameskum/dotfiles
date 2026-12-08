@@ -1,0 +1,31 @@
+{{- /*
+  Linux and macOS: clone rameskum/brain to ~/brain with the git access the
+  machine already has, then turn on the 15-minute user-level schedule. The
+  hashes below make chezmoi run it again when a unit changes.
+  DOTFILES_SKIP_BRAIN (machines and CI with no access to the private repo)
+  renders it empty, so chezmoi neither runs nor records it.
+*/ -}}
+{{- if and .installPackages (not (env "DOTFILES_SKIP_BRAIN")) -}}
+#!/bin/sh
+{{- if eq .chezmoi.os "linux" }}
+# service: {{ include "private_dot_config/systemd/user/brain-sync.service.tmpl" | sha256sum }}
+# timer: {{ include "private_dot_config/systemd/user/brain-sync.timer" | sha256sum }}
+{{- else }}
+# agent: {{ include "private_Library/LaunchAgents/dev.rameskum.brain-sync.plist.tmpl" | sha256sum }}
+{{- end }}
+set -eu
+
+[ -d "$HOME/brain/.git" ] || git clone git@github.com:rameskum/brain.git "$HOME/brain"
+{{- if eq .chezmoi.os "linux" }}
+
+# Without lingering the timer stops when the last session ends.
+loginctl enable-linger
+systemctl --user daemon-reload
+systemctl --user enable --now brain-sync.timer
+{{- else }}
+
+domain="gui/$(id -u)"
+launchctl bootout "$domain/dev.rameskum.brain-sync" 2>/dev/null || true
+launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/dev.rameskum.brain-sync.plist"
+{{- end }}
+{{- end }}

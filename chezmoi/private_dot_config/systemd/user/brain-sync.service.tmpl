@@ -1,0 +1,13 @@
+# Managed by chezmoi (rameskum/dotfiles). The script is in rameskum/brain.
+# Log: journalctl --user -u brain-sync
+[Unit]
+Description=Sync ~/brain
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/brain/bin/brain-sync{{ if eq .chezmoi.hostname "hlx-prod-ubun-01" }} --homelab %h/github/rameskum/homelab{{ end }}
+# Render the pulled index into the agent instruction files. ExecStopPost also
+# runs after a failed sync, which may have pulled the brain before failing.
+ExecStopPost=/bin/sh -c 'exec chezmoi apply --force --no-tty %h/.claude/CLAUDE.md %h/.codex/AGENTS.md %h/.config/opencode/AGENTS.md'
+TimeoutStartSec=10min

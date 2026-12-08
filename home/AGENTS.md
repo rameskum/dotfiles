@@ -14,8 +14,17 @@
   If you see one, even if it is not caused by what you are working on right now, still get it fixed.
 - Before using "dynamic workflows", "ultra code" or any harness feature that immediately spawns a large swarm of subagents, always explain the tradeoffs and ask the user for explicit approval.
 
+## Brain
+
+`~/brain` (`rameskum/brain`) holds what is true about the owner, their machines and what already runs on them. Its index is at the end of these instructions; if it is not there, read `~/brain/INDEX.md`.
+
+- Read the brain file before acting on its topic.
+- A lasting fact that matters outside the current project goes to the brain as a pull request, never a push to `main`.
+- Facts specific to one repo stay in that repo.
+
 ## Maintaining this file
 
+This file is rendered from `home/AGENTS.md` in `rameskum/dotfiles`; make edits there. Edits to the rendered copy are overwritten by the 15-minute brain sync.
 Keep this file for knowledge useful to almost every future agent session in this project.
 Do not repeat what the codebase already shows; point to the authoritative file or command instead.
 Prefer rewriting or pruning existing entries over appending new ones.

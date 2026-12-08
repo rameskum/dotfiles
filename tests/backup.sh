@@ -46,9 +46,9 @@ seed .pi/agent/settings.json
 seed .claude/CLAUDE.md
 seed ".zshrc"
 # Left alone: already identical, already the expected link, or not managed.
-mkdir -p "$home/.config/ghostty" "$home/.codex"
+mkdir -p "$home/.config/ghostty" "$home/.config/opencode"
 cp "$SRC/chezmoi/private_dot_config/starship.toml" "$home/.config/starship.toml"
-ln -s "$SRC/home/AGENTS.md" "$home/.codex/AGENTS.md"
+ln -s "$SRC/home/.config/opencode/opencode.jsonc" "$home/.config/opencode/opencode.jsonc"
 echo "not managed" >"$home/.config/ghostty/mine.conf"
 # A link where chezmoi wants a directory: the link itself is replaced, so it is
 # backed up, and nothing behind it is touched.
@@ -73,7 +73,7 @@ done
 [ -L "$home/.config/nvim" ] && [ "$(readlink "$home/.config/nvim")" = "$SRC/home/.config/nvim" ] \
   && pass ".config/nvim is now the managed link" || fail ".config/nvim is not the managed link"
 
-for path in .config/starship.toml .codex/AGENTS.md .config/ghostty/mine.conf; do
+for path in .config/starship.toml .config/opencode/opencode.jsonc .config/ghostty/mine.conf; do
   [ ! -e "$backup/$path" ] && [ ! -L "$backup/$path" ] && [ -e "$home/$path" ] \
     && pass "$path left in place" || fail "$path was moved"
 done
@@ -92,9 +92,21 @@ diff=$(cm diff --no-pager --exclude=externals 2>&1) || true
 
 # A machine with nothing on it gets no backup directory.
 home=$work/clean
-mkdir -p "$home"
+mkdir -p "$home/brain"
+index_line='- machines/test-host.md - a seeded index entry'
+printf '%s\n' "$index_line" >"$home/brain/INDEX.md"
 if out=$(first_apply); then pass "clean-home apply succeeds"; else fail "clean-home apply: $out"; fi
 [ ! -e "$home/.dotfiles-backup" ] && pass "clean home gets no backup directory" || fail "clean home got a backup directory"
+
+# The brain index in ~/brain/INDEX.md ends every agent instruction file, after
+# the shared instructions from home/AGENTS.md.
+shared_last=$(sed '/./!d' "$SRC/home/AGENTS.md" | tail -n 1)
+for file in .claude/CLAUDE.md .codex/AGENTS.md .config/opencode/AGENTS.md; do
+  [ "$(tail -n 1 "$home/$file" 2>/dev/null)" = "$index_line" ] \
+    && pass "$file ends with the brain index" || fail "$file does not end with the brain index"
+  grep -qxF "$shared_last" "$home/$file" 2>/dev/null \
+    && pass "$file carries home/AGENTS.md before the index" || fail "$file lacks home/AGENTS.md"
+done
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures check(s) failed" >&2
