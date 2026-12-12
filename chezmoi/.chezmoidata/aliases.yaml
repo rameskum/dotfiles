@@ -45,3 +45,12 @@ aliases:
     command: xdg-open
     requires: xdg-open
     os: [linux]
+  # OneDrive mount on demand (the rclone-onedrive user service).
+  - name: odmount
+    command: systemctl --user start rclone-onedrive
+    requires: rclone
+    os: [linux]
+  - name: odumount
+    command: systemctl --user stop rclone-onedrive
+    requires: rclone
+    os: [linux]
