@@ -22,7 +22,7 @@ Every CLI tool and runtime comes from [mise](https://mise.jdx.dev), except Node 
 | Agent skills | `~/.agents/.skill-lock.json`, my own skills, linked into `~/.claude/skills` | same |
 | Brain | `~/brain`, a clone of the private [brain](https://github.com/rameskum/brain) repo, synced every 15 minutes by a systemd user timer | same, with a launchd agent |
 
-mise installs, from `chezmoi/private_dot_config/mise/config.toml`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode and bun.
+mise installs, from `chezmoi/private_dot_config/mise/config.toml.tmpl`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode and bun.
 nvm installs no Node and SDKMAN no JDK: I install the versions (`nvm install 26`, `sdk install java 25-tem`). Every Node that nvm installs gets my global npm CLIs from `chezmoi/dot_nvm/default-packages` (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
 On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh zip unzip libatomic1 htop`).
 Nothing else is installed.

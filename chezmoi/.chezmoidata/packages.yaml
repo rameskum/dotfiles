@@ -1,6 +1,6 @@
 # What the install scripts put on a machine, besides the mise tools.
 #
-# CLI tools and runtimes come from mise: chezmoi/private_dot_config/mise/config.toml.
+# CLI tools and runtimes come from mise: chezmoi/private_dot_config/mise/config.toml.tmpl.
 # Node comes from nvm (chezmoi/.chezmoiexternal.toml) and Java from SDKMAN
 # (chezmoi/.chezmoiscripts/run_once_after_25-sdkman-install.sh.tmpl); I install the versions.
 # zsh plugins come from chezmoi externals: chezmoi/private_dot_local/private_share/.chezmoiexternal.toml.
