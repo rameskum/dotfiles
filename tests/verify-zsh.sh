@@ -193,6 +193,8 @@ for mode in -c -ic; do
   in_fakehome "java chosen with sdk use is kept in a child (zsh $mode)" "98-fake $java/98-fake" \
     -ic "sdk use java 98-fake >/dev/null; zsh $mode 'print -r -- \$(java) \$JAVA_HOME'"
 done
+in_fakehome ".zshenv is complete in a script with nounset and errexit" "v99.10.0 99-fake $java/current nano" \
+  -c 'unset NVM_BIN JAVA_HOME EDITOR; zsh -euc "print -r -- \$(node -v) \$(java) \$JAVA_HOME \$EDITOR"'
 in_fakehome "loading sdk keeps the java chosen in the parent shell" "98-fake $java/98-fake" \
   -ic 'sdk use java 98-fake >/dev/null; zsh -ic "sdk version >/dev/null; print -r -- \$(java) \$JAVA_HOME"'
 rm -rf "$fakehome"

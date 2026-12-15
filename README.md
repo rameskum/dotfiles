@@ -140,14 +140,14 @@ On Linux, first install what SDKMAN needs, or its install stops step 4 (and the 
    ```
 
 2. In a new shell, install Node and make it the default: `nvm install 26 && nvm alias default 26`.
-   If `~/.nvm` already had that exact version, nvm does not add the default packages; run `npm install -g $(grep -v '^#' ~/.nvm/default-packages)`.
-3. In another new shell, confirm the global CLIs resolve from nvm: `whence -p node acpx backpass chrome-devtools-axi clerk gh-axi gnhf lavish-axi quota-axi tasks-axi pyright tsc typescript-language-server` should print only paths under `~/.nvm/versions/node/`. Restart long-running sessions and agents, which still have mise's paths.
-4. `chezmoi apply`. It installs the changed mise tools (opencode now comes from its prebuilt binary), prunes the old mise copies and installs SDKMAN. Then, in a new shell, `sdk install java 25-tem`.
+   If `~/.nvm` already had that exact version, nvm does not add the default packages; run `zsh -c 'npm install -g $(grep -v "^#" ~/.nvm/default-packages)'`.
+3. Confirm the global CLIs resolve from nvm: `zsh -c 'whence -p node acpx backpass chrome-devtools-axi clerk gh-axi gnhf lavish-axi quota-axi tasks-axi pyright tsc typescript-language-server'` should print 13 paths, all under `~/.nvm/versions/node/`. Keep the `zsh -c` here and in step 2: until step 4, mise puts its own copies first at an interactive prompt.
+4. `chezmoi apply`. It installs the changed mise tools (opencode now comes from its prebuilt binary), prunes the old mise copies and installs SDKMAN. Then restart long-running sessions and agents, which still have mise's paths, and in a new shell run `sdk install java 25-tem`.
 
 On a machine set up with `DOTFILES_SKIP_INSTALL` (`installPackages = false` in `~/.config/chezmoi/chezmoi.toml`, for example `hlx-prod-ubun-01`), the install scripts do not run in step 4. SDKMAN is not installed, `mise install` is not run, and `mise prune` is not run, so the old mise copies of Node, Java and the npm tools stay on disk. After step 4, do one of these:
 
 - Turn the install scripts on for good (this also enables the apt script and the brain clone and schedule): `env -u DOTFILES_SKIP_INSTALL chezmoi init`, then `chezmoi apply`.
-- Or run the same steps by hand, pruning only after step 3 confirmed nvm's CLIs:
+- Or run the same steps by hand, pruning only after step 3 confirmed nvm's CLIs and the agents were restarted:
 
   ```sh
   chezmoi execute-template --override-data '{"installPackages": true}' \

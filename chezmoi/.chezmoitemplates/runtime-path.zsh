@@ -9,7 +9,7 @@ export SDKMAN_DIR=$HOME/.sdkman
 # directory of the default alias (`nvm alias default`, set by the
 # first `nvm install`). Only a version number ("26", "v26.1.0") or "node" is
 # resolved here; "lts/*" and other aliases wait for nvm to load.
-if [[ $NVM_BIN == $NVM_DIR/versions/* && -d $NVM_BIN ]]; then
+if [[ ${NVM_BIN-} == $NVM_DIR/versions/* && -d $NVM_BIN ]]; then
   path=("$NVM_BIN" $path)
 elif [[ -r $NVM_DIR/alias/default ]]; then
   _nvm_default=$(<$NVM_DIR/alias/default)
@@ -27,7 +27,7 @@ fi
 # version `sdk use` chose in a parent shell, else the current one.
 for _sdk_current in $SDKMAN_DIR/candidates/*/current(N-/); do
   _sdk_home=${(U)_sdk_current:h:t}_HOME
-  [[ ${(P)_sdk_home} == ${_sdk_current:h}/* && -d ${(P)_sdk_home} ]] || export "$_sdk_home=$_sdk_current"
+  [[ ${(P)_sdk_home-} == ${_sdk_current:h}/* && -d ${(P)_sdk_home-} ]] || export "$_sdk_home=$_sdk_current"
   path=(${(P)_sdk_home}/bin(N-/) $_sdk_current/bin(N-/) $path)
 done
 unset _sdk_current _sdk_home
