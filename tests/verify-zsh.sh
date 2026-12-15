@@ -135,13 +135,46 @@ check "zoxide z command" '(( $+functions[z] )) && echo yes'
 # shells (mise activate) and non-interactive ones (shims, via ~/.zshenv).
 missing=$(zsh -i -c 'mise ls --current --missing --no-header' 2>/dev/null)
 [ -z "$missing" ] && pass "mise: every configured tool is installed" || fail "mise: missing tools: $missing"
-for tool in chezmoi starship fzf zoxide rg fd jq bat nvim lazygit gh uv node java bun; do
+for tool in chezmoi starship fzf zoxide rg fd jq bat nvim lazygit gh uv bun; do
   where=$(zsh_i "whence -p $tool" | tail -n 1)
   case $where in */mise/*) pass "$tool from mise" ;; *) fail "$tool not from mise: ${where:-not found}" ;; esac
 done
-check "JAVA_HOME from mise" '[[ $JAVA_HOME == */mise/* ]] && echo yes'
 where=$(zsh -c 'whence -p starship' 2>&1 || true)
 case $where in */mise/*) pass "non-interactive zsh finds mise tools" ;; *) fail "non-interactive zsh: starship ${where:-not found}" ;; esac
+
+# Node and Java are not mise tools: nvm and SDKMAN manage them, and load on
+# first use. The versions are installed by hand, so only the managers are checked.
+for tool in node java; do
+  if grep -Eq "^[\"']?(npm:)?${tool}[\"']?[[:space:]]*=" "$HOME/.config/mise/config.toml" \
+    || zsh -i -c 'mise ls --current --no-header' 2>/dev/null | grep -Eq "^${tool}[[:space:]]"; then
+    fail "$tool is still a mise tool"
+  else
+    pass "$tool is not a mise tool"
+  fi
+done
+if grep -Eq '^"?npm:' "$HOME/.config/mise/config.toml"; then fail "mise still lists npm tools"; else pass "mise lists no npm tools"; fi
+same dot_nvm/default-packages .nvm/default-packages
+check "nvm loads on first use" '[[ $(whence -w nvm) == *function* ]] && [[ $(nvm --version) == [0-9]* ]] && echo yes'
+check "sdk loads on first use" '[[ $(whence -w sdk) == *function* ]] && sdk version | grep -q SDKMAN && echo yes'
+check "nvm and SDKMAN are lazy, not loaded at startup" '(( ! $+functions[nvm_use] && ! $+functions[__sdkman_auto_answer] )) && echo yes'
+# A default Node (as `nvm install` leaves it) is on PATH in interactive and
+# non-interactive zsh without loading nvm. Uses a fake version in a throwaway
+# NVM_DIR copy of the layout, so no Node is downloaded.
+fake=$(mktemp -d)
+mkdir -p "$fake/versions/node/v99.1.0/bin" "$fake/alias"
+printf '#!/bin/sh\necho v99.1.0\n' >"$fake/versions/node/v99.1.0/bin/node"
+chmod +x "$fake/versions/node/v99.1.0/bin/node"
+echo 99 >"$fake/alias/default"
+# NVM_DIR is set by ~/.zshenv, so the layout is linked under the real path in a copy of HOME.
+fakehome=$(mktemp -d)
+ln -s "$fake" "$fakehome/.nvm"
+for f in .zshenv .zshrc; do cp "$HOME/$f" "$fakehome/$f"; done
+for mode in "-c" "-i -c"; do
+  # shellcheck disable=SC2086
+  got=$(HOME=$fakehome ZDOTDIR=$fakehome zsh $mode 'node -v' 2>/dev/null </dev/null | tail -n 1)
+  [ "$got" = v99.1.0 ] && pass "default nvm Node is on PATH (zsh $mode)" || fail "default nvm Node not on PATH (zsh $mode): '$got'"
+done
+rm -rf "$fake" "$fakehome"
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures check(s) failed" >&2

@@ -1,0 +1,14 @@
+# Installed by nvm into every Node it installs (`nvm install`).
+# Managed by chezmoi (rameskum/dotfiles). One package per line.
+acpx
+backpass
+chrome-devtools-axi
+clerk
+gh-axi
+gnhf
+lavish-axi
+quota-axi
+tasks-axi
+pyright
+typescript
+typescript-language-server

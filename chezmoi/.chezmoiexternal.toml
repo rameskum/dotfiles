@@ -1,0 +1,8 @@
+# nvm, pinned to a release tag. ~/.zshrc loads it on first use. It is an
+# archive, not a clone: chezmoi downloads it again only when the URL changes,
+# so bumping the tag here (and nothing else) upgrades nvm. Node versions
+# (~/.nvm/versions) and the default alias are nvm's own and are left alone.
+[".nvm"]
+    type = "archive"
+    url = "https://github.com/nvm-sh/nvm/archive/refs/tags/v0.42.0.tar.gz"
+    stripComponents = 1

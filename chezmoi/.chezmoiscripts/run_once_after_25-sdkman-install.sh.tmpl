@@ -1,0 +1,19 @@
+{{- /*
+  Linux and macOS: install SDKMAN into ~/.sdkman with its official installer,
+  once. rcupdate=false keeps it from editing ~/.zshrc (chezmoi owns that file;
+  it loads SDKMAN on first use). The JDKs, Maven and Gradle are the owner's:
+  `sdk install java 25-tem`.
+*/ -}}
+{{- if .installPackages -}}
+#!/bin/sh
+set -eu
+
+[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ] && exit 0
+
+for tool in curl zip unzip; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "SDKMAN needs $tool; install it and run chezmoi apply again" >&2; exit 1; }
+done
+
+echo "Installing SDKMAN into ~/.sdkman (https://sdkman.io)"
+curl -fsSL "https://get.sdkman.io?rcupdate=false" | bash
+{{- end }}

@@ -13,10 +13,35 @@ export PNPM_HOME=$HOME/.local/share/pnpm
 [[ -d /snap/bin ]] && path+=(/snap/bin)
 {{- end }}
 
-# mise: the tools and runtimes in ~/.config/mise/config.toml, ahead of
-# everything else (it also sets JAVA_HOME).
+# mise: the tools in ~/.config/mise/config.toml, ahead of everything else.
 if (( $+commands[mise] )); then
   eval "$(mise activate zsh)"
+fi
+
+# Node (nvm) and Java (SDKMAN): PATH and JAVA_HOME as in ~/.zshenv (a login
+# shell may have reset PATH), then the managers load on first use, so shell
+# startup pays nothing for them. `nvm` and `sdk` are functions that replace
+# themselves with the real ones; node, npm and npx do the same until a default
+# Node is on PATH (before the first `nvm install`).
+{{ includeTemplate "runtime-path.zsh" . }}
+if [[ -s $NVM_DIR/nvm.sh ]]; then
+  _nvm_load() {
+    unfunction nvm node npm npx _nvm_load 2>/dev/null
+    source "$NVM_DIR/nvm.sh"
+  }
+  nvm() { _nvm_load; nvm "$@" }
+  if (( ! $+commands[node] )); then
+    node() { _nvm_load; node "$@" }
+    npm() { _nvm_load; npm "$@" }
+    npx() { _nvm_load; npx "$@" }
+  fi
+fi
+if [[ -s $SDKMAN_DIR/bin/sdkman-init.sh ]]; then
+  sdk() {
+    unset -f sdk
+    source "$SDKMAN_DIR/bin/sdkman-init.sh"
+    sdk "$@"
+  }
 fi
 typeset -U path
 
