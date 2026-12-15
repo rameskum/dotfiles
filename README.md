@@ -33,6 +33,7 @@ The first apply replaces these paths if the machine already has them, directorie
 
 - `~/.zshenv`, `~/.zshrc`
 - `~/.config/{nvim,herdr}` (whole directories become links), `~/.config/{starship.toml,ghostty/config.ghostty,git/config,mise/config.toml}`, `~/.config/opencode/{AGENTS.md,opencode.jsonc}`
+- `~/.nvm/default-packages`
 - `~/.ssh/{config,github.pub}`
 - `~/.claude/CLAUDE.md`, `~/.claude/skills/{babysit,goodnight}`, `~/.codex/AGENTS.md`
 - `~/.pi/agent/{extensions,themes}` (whole directories become links), `~/.pi/agent/{models.json,settings.json}`
@@ -42,6 +43,7 @@ The first apply replaces these paths if the machine already has them, directorie
 Before writing anything, it moves each one that differs from what it is about to write into `~/.dotfiles-backup/<timestamp>/`, under the same relative path, and prints what it moved.
 A link or file standing where one of their parent directories belongs (a symlinked `~/.config`, say) is moved there too.
 Copy back anything you want to keep: put it into the repo, or into the new file or directory.
+The exception is an existing nvm: its own files in `~/.nvm` (`nvm.sh` and so on) are overwritten by the pinned release without a backup. Installed Nodes and aliases are kept.
 
 This happens once (a machine that applied this setup before the backup existed gets it on its next apply).
 Applying selected files only (`chezmoi apply <path>`) makes no backup.
@@ -128,7 +130,9 @@ The limits: only a numeric default alias (`nvm alias default 26`, what the first
 
 A full apply takes Node, Java and the npm tools off mise's list, and its scripts then prune the old copies. Install nvm's copies first, so the global CLIs keep working (agents depend on them on machines such as `hlx-prod-ubun-01`):
 
-1. Pull the change and apply only nvm and the shell files. mise keeps its config and tools:
+On Linux, first install what SDKMAN needs, or its install stops step 4 (and the manual steps below): `sudo apt-get install -y zip unzip`.
+
+1. Pull the change and apply only nvm and the shell files. mise keeps its config and tools. This makes no backup, so first copy any existing `~/.nvm/default-packages` you want to keep somewhere else:
 
    ```sh
    chezmoi update --apply=false

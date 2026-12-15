@@ -188,8 +188,8 @@ for mode in -c -ic; do
     in_fakehome "nvm default '$default' is the newest match (zsh $mode)" v99.10.0 "$mode" 'node -v'
   done
   in_fakehome "current SDKMAN java is on PATH (zsh $mode)" "99-fake $java/current" "$mode" 'print -r -- $(java) $JAVA_HOME'
-  NVM_BIN=$fakehome/.nvm/versions/node/v99.1.0/bin \
-    in_fakehome "Node chosen in the parent shell is kept (zsh $mode)" v99.1.0 "$mode" 'node -v'
+  in_fakehome "Node chosen in the parent shell is kept (zsh $mode)" v99.1.0 \
+    -c "NVM_BIN=\$NVM_DIR/versions/node/v99.1.0/bin zsh $mode 'node -v'"
   in_fakehome "java chosen with sdk use is kept in a child (zsh $mode)" "98-fake $java/98-fake" \
     -ic "sdk use java 98-fake >/dev/null; zsh $mode 'print -r -- \$(java) \$JAVA_HOME'"
 done
