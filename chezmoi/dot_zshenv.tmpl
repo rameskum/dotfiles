@@ -9,6 +9,7 @@
 {{- if eq .chezmoi.os "linux" }}
 [[ -d /snap/bin ]] && path+=(/snap/bin)
 {{- end }}
+{{ includeTemplate "runtime-path.zsh" . }}
 typeset -U path
 
 export EDITOR=nano

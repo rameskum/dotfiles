@@ -1,0 +1,70 @@
+{{- /*
+  Linux and macOS: install SDKMAN into ~/.sdkman once, from its pinned release
+  files. Its installer (get.sdkman.io) is not used: it refuses the bash 3.2
+  that macOS ships. Nothing here edits ~/.zshrc (chezmoi owns that file; it
+  loads SDKMAN on first use). The JDKs, Maven and Gradle are the owner's:
+  `sdk install java 25-tem`.
+*/ -}}
+{{- if .installPackages -}}
+#!/bin/sh
+set -eu
+
+# The only place the SDKMAN release is pinned. An installed SDKMAN updates
+# itself with `sdk selfupdate`.
+cli_version=5.24.0
+native_version=0.8.0
+
+sdkman=$HOME/.sdkman
+[ -s "$sdkman/bin/sdkman-init.sh" ] && exit 0
+
+for tool in curl zip unzip; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "SDKMAN needs $tool; install it and run chezmoi apply again" >&2; exit 1; }
+done
+
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) platform=linuxx64 ;;
+  Linux-aarch64) platform=linuxarm64 ;;
+  Darwin-x86_64) platform=darwinx64 ;;
+  Darwin-arm64) platform=darwinarm64 ;;
+  *) echo "no SDKMAN release for $(uname -s) $(uname -m)" >&2; exit 1 ;;
+esac
+
+echo "Installing SDKMAN $cli_version into ~/.sdkman (https://sdkman.io)"
+api=https://api.sdkman.io/2
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+curl -fsSL "$api/broker/download/sdkman/install/$cli_version/$platform" -o "$work/cli.zip"
+curl -fsSL "$api/broker/download/native/install/$native_version/$platform" -o "$work/native.zip"
+unzip -q "$work/cli.zip" -d "$work/cli"
+unzip -q "$work/native.zip" -d "$work/native"
+
+# The rest of the layout that SDKMAN's own installer creates.
+mkdir -p "$sdkman/tmp" "$sdkman/ext" "$sdkman/etc" "$sdkman/var" "$sdkman/candidates"
+curl -fsSL "$api/candidates/all" -o "$sdkman/var/candidates"
+echo "$platform" >"$sdkman/var/platform"
+echo "$cli_version" >"$sdkman/var/version"
+echo "$native_version" >"$sdkman/var/version_native"
+cat >"$sdkman/etc/config" <<'EOF_CONFIG'
+sdkman_auto_answer=false
+sdkman_colour_enable=true
+sdkman_selfupdate_feature=true
+sdkman_auto_complete=true
+sdkman_auto_env=false
+sdkman_beta_channel=false
+sdkman_checksum_enable=true
+sdkman_curl_connect_timeout=7
+sdkman_curl_max_time=10
+sdkman_debug_mode=false
+sdkman_healthcheck_enable=true
+sdkman_insecure_ssl=false
+sdkman_native_enable=true
+EOF_CONFIG
+
+# bin/ goes last: sdkman-init.sh marks a complete install.
+cp -R "$work"/native/*/libexec "$sdkman/"
+cp -R "$work"/cli/*/src "$work"/cli/*/contrib "$sdkman/"
+cp -R "$work"/cli/*/bin "$sdkman/"
+
+[ -s "$sdkman/bin/sdkman-init.sh" ] || { echo "SDKMAN install failed: $sdkman/bin/sdkman-init.sh is missing" >&2; exit 1; }
+{{- end }}

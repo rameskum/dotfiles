@@ -1,7 +1,7 @@
 # dotfiles
 
 My shell, prompt, tools, runtimes and agent config, the same on Linux and macOS, applied with [chezmoi](https://www.chezmoi.io).
-Every CLI tool and language runtime comes from [mise](https://mise.jdx.dev), so neither OS needs Homebrew.
+Every CLI tool and runtime comes from [mise](https://mise.jdx.dev), except Node ([nvm](https://github.com/nvm-sh/nvm)) and Java ([SDKMAN](https://sdkman.io)). Neither OS needs Homebrew.
 
 ## What you get
 
@@ -14,14 +14,17 @@ Every CLI tool and language runtime comes from [mise](https://mise.jdx.dev), so 
 | Completion | `compinit`, case-insensitive menu | same |
 | fzf, zoxide | `Ctrl+R`, `Ctrl+T`, `z` | same |
 | CLI tools and runtimes | mise, `~/.config/mise/config.toml` | same, without eza |
+| Node | nvm in `~/.nvm` (pinned release, loads on first use); `~/.nvm/default-packages` lists the global npm CLIs every installed Node gets | same |
+| Java, Maven, Gradle | SDKMAN in `~/.sdkman` (loads on first use) | same |
 | Terminal | Ghostty, `~/.config/ghostty/config.ghostty` (it bundles JetBrains Mono and the Nerd Font symbols) | same |
 | git, ssh | `~/.config/git/config`; `~/.ssh/config` with the Bitwarden SSH agent | same |
 | Agent config | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, opencode `AGENTS.md`: rendered from `home/AGENTS.md` plus the [brain](https://github.com/rameskum/brain) index. opencode config, pi, herdr, Neovim: symlinks into `home/` in this repo | same |
 | Agent skills | `~/.agents/.skill-lock.json`, my own skills, linked into `~/.claude/skills` | same |
 | Brain | `~/brain`, a clone of the private [brain](https://github.com/rameskum/brain) repo, synced every 15 minutes by a systemd user timer | same, with a launchd agent |
 
-mise installs, from `chezmoi/private_dot_config/mise/config.toml`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode; node, Java and bun; and my global npm CLIs (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
-On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh htop`).
+mise installs, from `chezmoi/private_dot_config/mise/config.toml.tmpl`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode and bun.
+nvm installs no Node and SDKMAN no JDK: I install the versions (`nvm install 26`, `sdk install java 25-tem`). Every Node that nvm installs gets my global npm CLIs from `chezmoi/dot_nvm/default-packages` (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
+On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh zip unzip libatomic1 htop`).
 Nothing else is installed.
 
 ## New machine
@@ -30,6 +33,7 @@ The first apply replaces these paths if the machine already has them, directorie
 
 - `~/.zshenv`, `~/.zshrc`
 - `~/.config/{nvim,herdr}` (whole directories become links), `~/.config/{starship.toml,ghostty/config.ghostty,git/config,mise/config.toml}`, `~/.config/opencode/{AGENTS.md,opencode.jsonc}`
+- `~/.nvm/default-packages`
 - `~/.ssh/{config,github.pub}`
 - `~/.claude/CLAUDE.md`, `~/.claude/skills/{babysit,goodnight}`, `~/.codex/AGENTS.md`
 - `~/.pi/agent/{extensions,themes}` (whole directories become links), `~/.pi/agent/{models.json,settings.json}`
@@ -39,6 +43,7 @@ The first apply replaces these paths if the machine already has them, directorie
 Before writing anything, it moves each one that differs from what it is about to write into `~/.dotfiles-backup/<timestamp>/`, under the same relative path, and prints what it moved.
 A link or file standing where one of their parent directories belongs (a symlinked `~/.config`, say) is moved there too.
 Copy back anything you want to keep: put it into the repo, or into the new file or directory.
+The exception is an existing nvm: its own files in `~/.nvm` (`nvm.sh` and so on) are overwritten by the pinned release without a backup. Installed Nodes and aliases are kept.
 
 This happens once (a machine that applied this setup before the backup existed gets it on its next apply).
 Applying selected files only (`chezmoi apply <path>`) makes no backup.
@@ -48,7 +53,7 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
 1. Prerequisites (Debian has no `sudo` by default; install it as root first):
 
    ```sh
-   sudo apt-get install -y curl git zsh htop
+   sudo apt-get install -y curl git zsh zip unzip libatomic1 htop
    ```
 
 2. Install mise, then apply with chezmoi run through mise:
@@ -59,8 +64,9 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
    ```
 
 3. Make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and in.
-4. Install by hand: Ghostty (`sudo snap install ghostty --classic`) and Bitwarden (turn its SSH agent on).
-5. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
+4. Install Node and Java in a new shell: `nvm install 26` and `sdk install java 25-tem`.
+5. Install by hand: Ghostty (`sudo snap install ghostty --classic`) and Bitwarden (turn its SSH agent on).
+6. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
 
 ### macOS
 
@@ -72,8 +78,11 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
    ~/.local/bin/mise x chezmoi@latest -- chezmoi init --apply rameskum/dotfiles
    ```
 
-3. Install Bitwarden by hand and turn its SSH agent on.
-4. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
+   The apply installs nvm and SDKMAN from their pinned releases. The bash, `zip` and `unzip` that macOS ships are enough.
+
+3. Install Node and Java in a new shell: `nvm install 26` and `sdk install java 25-tem`.
+4. Install Bitwarden by hand and turn its SSH agent on.
+5. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
 
 zsh is already the login shell. eza is not installed on macOS, because it publishes no macOS binary, so `ls` stays plain.
 
@@ -107,6 +116,48 @@ Edit `chezmoi/private_dot_config/mise/config.toml.tmpl` (`chezmoi edit ~/.config
 chezmoi then runs `mise install` and `mise prune`, so a tool taken off the list is removed.
 Update everything with `mise upgrade`.
 
+### Node and Java
+
+nvm and SDKMAN are loaded on the first `nvm` or `sdk` (and, before the first Node is installed, `node`, `npm` or `npx`), so shell startup pays nothing for them.
+The default Node's `bin` directory (global CLIs included) and SDKMAN's `current` Java, Maven and Gradle are on PATH from `~/.zshenv`, so scripts and `ssh host cmd` find them without loading either manager.
+The limits: only a numeric default alias (`nvm alias default 26`, what the first `nvm install` sets) or `node` is put on PATH that way; `lts/*` waits for nvm to load. `nvm use` and `sdk use` work after the manager has loaded (the first `nvm` or `sdk` call does that), not in a script that has not sourced them. Shells started from that one keep the chosen version.
+
+- Bump nvm: change the tag in `chezmoi/.chezmoiexternal.toml`, then `chezmoi apply`.
+- Global npm CLIs: edit `chezmoi/dot_nvm/default-packages`. It applies to Nodes installed afterwards; for one already installed, `npm install -g <package>` or `nvm reinstall-packages <version>`.
+- SDKMAN is installed once from its release files, pinned in `chezmoi/.chezmoiscripts/run_once_after_25-sdkman-install.sh.tmpl`, and leaves `~/.zshrc` alone. Its own installer is not used, because that needs bash 4 and macOS ships 3.2. An installed SDKMAN updates itself with `sdk selfupdate`; the pin only decides what a new machine gets.
+
+#### Moving a machine from mise's Node and Java
+
+A full apply takes Node, Java and the npm tools off mise's list, and its scripts then prune the old copies. Install nvm's copies first, so the global CLIs keep working (agents depend on them on machines such as `hlx-prod-ubun-01`):
+
+On Linux, first run `sudo apt-get install -y zip unzip libatomic1`. Without `libatomic1`, Node 26 does not start in step 2; without `zip` and `unzip`, the SDKMAN install stops step 4 (and the manual steps below).
+
+1. Pull the change and apply only nvm and the shell files. mise keeps its config and tools. This makes no backup, so first copy any existing `~/.nvm/default-packages` you want to keep somewhere else:
+
+   ```sh
+   chezmoi update --apply=false
+   chezmoi apply ~/.nvm ~/.zshenv ~/.zshrc
+   ```
+
+2. In a new shell, install Node and make it the default: `nvm install 26 && nvm alias default 26`.
+   If `~/.nvm` already had that exact version, nvm does not add the default packages; run `zsh -c 'npm install -g $(grep -v "^#" ~/.nvm/default-packages)'`.
+3. Confirm the global CLIs resolve from nvm: `zsh -c 'whence -p node acpx backpass chrome-devtools-axi clerk gh-axi gnhf lavish-axi quota-axi tasks-axi pyright tsc typescript-language-server'` should print 13 paths, all under `~/.nvm/versions/node/`. Keep the `zsh -c` here and in step 2: until step 4, mise puts its own copies first at an interactive prompt.
+4. `chezmoi apply`. It installs the changed mise tools (opencode now comes from its prebuilt binary), prunes the old mise copies and installs SDKMAN. Then restart long-running sessions and agents, which still have mise's paths, and in a new shell run `sdk install java 25-tem`.
+
+On a machine set up with `DOTFILES_SKIP_INSTALL` (`installPackages = false` in `~/.config/chezmoi/chezmoi.toml`, for example `hlx-prod-ubun-01`), the install scripts do not run in step 4. SDKMAN is not installed, `mise install` is not run, and `mise prune` is not run, so the old mise copies of Node, Java and the npm tools stay on disk. After step 4, do one of these:
+
+- Turn the install scripts on for good (this also enables the apt script and the brain clone and schedule): `env -u DOTFILES_SKIP_INSTALL chezmoi init`, then `chezmoi apply`.
+- Or run the same steps by hand, pruning only after step 3 confirmed nvm's CLIs and the agents were restarted:
+
+  ```sh
+  chezmoi execute-template --override-data '{"installPackages": true}' \
+    < "$(chezmoi source-path)/.chezmoiscripts/run_once_after_25-sdkman-install.sh.tmpl" | sh
+  mise install
+  mise prune          # or `mise uninstall` the old tools one by one
+  ```
+
+Then, in a new shell, `sdk install java 25-tem`.
+
 ### Brain
 
 `chezmoi apply` clones `git@github.com:rameskum/brain.git` to `~/brain` and turns on the 15-minute schedule (on Linux it also enables lingering for your user, so the timer runs without a session). No root is needed.
@@ -131,7 +182,7 @@ Set `DOTFILES_SKIP_INSTALL` in the environment of the first `chezmoi init`:
 
 | Variable | Effect |
 | --- | --- |
-| `DOTFILES_SKIP_INSTALL=1` | Do not run the install scripts (apt, mise) or the brain clone and schedule. |
+| `DOTFILES_SKIP_INSTALL=1` | Do not run the install scripts (apt, mise, SDKMAN) or the brain clone and schedule. |
 
 It is stored in `~/.config/chezmoi/chezmoi.toml`; re-run `chezmoi init` to change it.
 
@@ -147,6 +198,7 @@ HOME=$home DOTFILES_SKIP_INSTALL=1 ~/.local/bin/mise x chezmoi@latest -- chezmoi
 ## What stays manual
 
 - The prerequisites above: apt packages on Linux, mise, `chsh` to zsh.
+- Node and JDK versions: `nvm install`, `sdk install`.
 - GUI apps: Ghostty (snap on Linux, `.dmg` on macOS), Bitwarden, anything else.
 - Secrets. Nothing secret is in this repo and nothing is rendered into a file:
   - SSH keys live in the Bitwarden desktop SSH agent. `~/.ssh/config` points ssh at `~/.bitwarden-ssh-agent.sock` when that socket exists (otherwise the agent in `SSH_AUTH_SOCK` is used) and pins `github.com` to `~/.ssh/github.pub` (a public key).
@@ -163,7 +215,8 @@ CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout
 - every symlink chezmoi manages resolves;
 - a real interactive zsh session in a pseudo-terminal (`tests/shell-pty.py`) draws the prompt with this OS's logo, completes a path with Tab and offers an earlier command as a suggestion;
 - every alias that applies here is defined with the command from `aliases.yaml`; completion, autosuggestions, syntax highlighting, history substring search, fzf and zoxide are loaded;
-- every mise tool is installed and comes first on PATH, in interactive and non-interactive zsh, and `JAVA_HOME` comes from mise.
+- every mise tool is installed and comes first on PATH, in interactive and non-interactive zsh;
+- node, java and the npm tools are not mise tools; `~/.nvm/default-packages` matches the source; `nvm` and `sdk` load on first use and not at startup; the default nvm Node and the current SDKMAN Java are on PATH in interactive and non-interactive zsh without loading either manager, and a version chosen in a parent shell is kept.
 
 To run the same checks on a machine where you applied the setup: `tests/verify-zsh.sh`.
 
@@ -173,13 +226,14 @@ To run the same checks on a machine where you applied the setup: `tests/verify-z
 - `chezmoi/` - the chezmoi source state:
   - `dot_zshenv.tmpl`, `dot_zshrc.tmpl` - the shell config.
   - `private_dot_config/starship.toml`, `private_dot_config/ghostty/` - the prompt and terminal config.
-  - `private_dot_config/mise/config.toml.tmpl` - every CLI tool and runtime.
+  - `private_dot_config/mise/config.toml.tmpl` - every CLI tool and runtime except Node and Java.
+  - `dot_nvm/default-packages`, `.chezmoiexternal.toml`, `.chezmoitemplates/runtime-path.zsh` - the nvm pin, the global npm CLIs, and the PATH for nvm and SDKMAN shared by `.zshenv` and `.zshrc`.
   - `private_dot_config/git/`, `private_dot_ssh/` - git identity, ssh config and the GitHub public key.
   - `private_dot_claude/`, `private_dot_codex/`, `private_dot_config/opencode/`, `private_dot_config/symlink_*`, `private_dot_pi/` - the links into `home/`, and the rendered agent instructions (`.chezmoitemplates/agents.md`).
   - `private_dot_agents/` - the skill lockfile and my own skills.
   - `private_dot_local/private_share/.chezmoiexternal.toml` - the zsh plugins.
   - `.chezmoidata/` - aliases, environment variables and the apt list.
-  - `.chezmoiscripts/` - the first-apply backup, the apt (Linux) and mise install scripts, and the brain clone and schedule.
+  - `.chezmoiscripts/` - the first-apply backup, the apt (Linux), mise and SDKMAN install scripts, and the brain clone and schedule.
   - `private_dot_config/systemd/`, `private_Library/` - the brain sync timer (Linux) and launchd agent (macOS).
   - `.chezmoi.toml.tmpl` - init-time settings.
 - `home/` - the agent instructions (rendered) and files that are linked, not copied (Neovim, herdr, pi, opencode).

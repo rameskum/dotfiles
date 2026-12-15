@@ -1,4 +1,4 @@
-# Every CLI tool and language runtime, on Linux and macOS. Managed by chezmoi
+# Every CLI tool and runtime except Node (nvm) and Java (SDKMAN), on Linux and macOS. Managed by chezmoi
 # (rameskum/dotfiles): edit with `chezmoi edit --apply ~/.config/mise/config.toml`.
 # After a change, chezmoi runs `mise install` and `mise prune`, so a tool taken
 # off this list is removed.
@@ -23,23 +23,7 @@ neovim = "latest"
 lazygit = "latest"
 gh = "latest"
 uv = "latest"
-opencode = "latest"
+"aqua:anomalyco/opencode" = "latest"
 
 # Runtimes
-node = "26"
-java = "25"
 bun = "latest"
-
-# Global npm CLIs (agent tooling and language servers)
-"npm:acpx" = "latest"
-"npm:backpass" = "latest"
-"npm:chrome-devtools-axi" = "latest"
-"npm:clerk" = "latest"
-"npm:gh-axi" = "latest"
-"npm:gnhf" = "latest"
-"npm:lavish-axi" = "latest"
-"npm:quota-axi" = "latest"
-"npm:tasks-axi" = "latest"
-"npm:pyright" = "latest"
-"npm:typescript" = "latest"
-"npm:typescript-language-server" = "latest"

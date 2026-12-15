@@ -1,13 +1,19 @@
 # What the install scripts put on a machine, besides the mise tools.
 #
-# CLI tools and language runtimes come from mise: chezmoi/private_dot_config/mise/config.toml.
+# CLI tools and runtimes come from mise: chezmoi/private_dot_config/mise/config.toml.tmpl.
+# Node comes from nvm (chezmoi/.chezmoiexternal.toml) and Java from SDKMAN
+# (chezmoi/.chezmoiscripts/run_once_after_25-sdkman-install.sh.tmpl); I install the versions.
 # zsh plugins come from chezmoi externals: chezmoi/private_dot_local/private_share/.chezmoiexternal.toml.
 # GUI apps (Ghostty, Bitwarden, ...) are installed by hand, see README.md.
 packages:
   # Linux only, installed with apt when missing. Everything here is either
-  # needed before chezmoi runs (curl, git, zsh) or has no mise package (htop).
+  # needed before the tools run (curl, git, zsh, zip and unzip for SDKMAN, libatomic1 for Node 26)
+  # or has no mise package (htop).
   apt:
     - curl
     - git
     - zsh
+    - zip
+    - unzip
+    - libatomic1
     - htop

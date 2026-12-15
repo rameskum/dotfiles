@@ -135,13 +135,69 @@ check "zoxide z command" '(( $+functions[z] )) && echo yes'
 # shells (mise activate) and non-interactive ones (shims, via ~/.zshenv).
 missing=$(zsh -i -c 'mise ls --current --missing --no-header' 2>/dev/null)
 [ -z "$missing" ] && pass "mise: every configured tool is installed" || fail "mise: missing tools: $missing"
-for tool in chezmoi starship fzf zoxide rg fd jq bat nvim lazygit gh uv node java bun; do
+for tool in chezmoi starship fzf zoxide rg fd jq bat nvim lazygit gh uv bun; do
   where=$(zsh_i "whence -p $tool" | tail -n 1)
   case $where in */mise/*) pass "$tool from mise" ;; *) fail "$tool not from mise: ${where:-not found}" ;; esac
 done
-check "JAVA_HOME from mise" '[[ $JAVA_HOME == */mise/* ]] && echo yes'
 where=$(zsh -c 'whence -p starship' 2>&1 || true)
 case $where in */mise/*) pass "non-interactive zsh finds mise tools" ;; *) fail "non-interactive zsh: starship ${where:-not found}" ;; esac
+
+# Node and Java are not mise tools: nvm and SDKMAN manage them, and load on
+# first use. The versions are installed by hand, so only the managers are checked.
+if mise_tools=$(zsh -i -c 'mise ls --current --no-header' 2>/dev/null </dev/null) && [ -n "$mise_tools" ]; then
+  unwanted=$(printf '%s\n' "$mise_tools" | awk '$1 == "node" || $1 == "java" || $1 ~ /^npm:/ { print $1 }')
+  [ -z "$unwanted" ] && pass "node, java and npm tools are not mise tools" || fail "still mise tools: $unwanted"
+else
+  fail "mise ls --current failed or lists nothing"
+fi
+same dot_nvm/default-packages .nvm/default-packages
+# nvm_echo and __sdk_install exist only once the real manager is loaded.
+check "nvm loads on first use, not at startup" '(( ! $+functions[nvm_echo] )) && nvm --version >/dev/null && (( $+functions[nvm_echo] )) && [[ $(nvm --version) == [0-9]* ]] && echo yes'
+check "sdk loads on first use, not at startup" '(( ! $+functions[__sdk_install] )) && sdk version >/dev/null && (( $+functions[__sdk_install] )) && [[ $(sdk version) == *SDKMAN* ]] && echo yes'
+
+# Installed versions are on PATH in interactive and non-interactive zsh without
+# loading a manager, and a version chosen in a parent shell survives in child
+# shells. Fake versions in a throwaway HOME, so nothing is downloaded.
+fakehome=$(mktemp -d)
+fake() { # path of a command, what it prints
+  mkdir -p "$(dirname "$1")"
+  printf '#!/bin/sh\necho %s\n' "$2" >"$1"
+  chmod +x "$1"
+}
+for version in v99.1.0 v99.9.0 v99.10.0; do
+  fake "$fakehome/.nvm/versions/node/$version/bin/node" "$version"
+done
+mkdir -p "$fakehome/.nvm/alias" "$fakehome/.sdkman"
+for part in "$HOME"/.sdkman/*; do
+  [ "${part##*/}" = candidates ] || cp -R "$part" "$fakehome/.sdkman/"
+done
+java=$fakehome/.sdkman/candidates/java
+for version in 98-fake 99-fake; do fake "$java/$version/bin/java" "$version"; done
+ln -s 99-fake "$java/current"
+for f in .zshenv .zshrc; do cp "$HOME/$f" "$fakehome/$f"; done
+
+in_fakehome() { # description, expected last line, zsh arguments
+  description=$1 expected=$2
+  shift 2
+  got=$(HOME=$fakehome ZDOTDIR=$fakehome zsh "$@" 2>/dev/null </dev/null | tail -n 1)
+  [ "$got" = "$expected" ] && pass "$description" || fail "$description: got '$got', expected '$expected'"
+}
+for mode in -c -ic; do
+  for default in 99 node; do
+    echo "$default" >"$fakehome/.nvm/alias/default"
+    in_fakehome "nvm default '$default' is the newest match (zsh $mode)" v99.10.0 "$mode" 'node -v'
+  done
+  in_fakehome "current SDKMAN java is on PATH (zsh $mode)" "99-fake $java/current" "$mode" 'print -r -- $(java) $JAVA_HOME'
+  in_fakehome "Node chosen in the parent shell is kept (zsh $mode)" v99.1.0 \
+    -c "NVM_BIN=\$NVM_DIR/versions/node/v99.1.0/bin zsh $mode 'node -v'"
+  in_fakehome "java chosen with sdk use is kept in a child (zsh $mode)" "98-fake $java/98-fake" \
+    -ic "sdk use java 98-fake >/dev/null; zsh $mode 'print -r -- \$(java) \$JAVA_HOME'"
+done
+in_fakehome ".zshenv is complete in a script with nounset and errexit" "v99.10.0 99-fake $java/current nano" \
+  -c 'unset NVM_BIN JAVA_HOME EDITOR; zsh -euc "print -r -- \$(node -v) \$(java) \$JAVA_HOME \$EDITOR"'
+in_fakehome "loading sdk keeps the java chosen in the parent shell" "98-fake $java/98-fake" \
+  -ic 'sdk use java 98-fake >/dev/null; zsh -ic "sdk version >/dev/null; print -r -- \$(java) \$JAVA_HOME"'
+rm -rf "$fakehome"
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures check(s) failed" >&2
