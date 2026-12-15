@@ -24,7 +24,7 @@ Every CLI tool and runtime comes from [mise](https://mise.jdx.dev), except Node 
 
 mise installs, from `chezmoi/private_dot_config/mise/config.toml`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode and bun.
 nvm installs no Node and SDKMAN no JDK: I install the versions (`nvm install 26`, `sdk install java 25-tem`). Every Node that nvm installs gets my global npm CLIs from `chezmoi/dot_nvm/default-packages` (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
-On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh zip unzip htop`).
+On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh zip unzip libatomic1 htop`).
 Nothing else is installed.
 
 ## New machine
@@ -53,7 +53,7 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
 1. Prerequisites (Debian has no `sudo` by default; install it as root first):
 
    ```sh
-   sudo apt-get install -y curl git zsh zip unzip htop
+   sudo apt-get install -y curl git zsh zip unzip libatomic1 htop
    ```
 
 2. Install mise, then apply with chezmoi run through mise:
@@ -130,7 +130,7 @@ The limits: only a numeric default alias (`nvm alias default 26`, what the first
 
 A full apply takes Node, Java and the npm tools off mise's list, and its scripts then prune the old copies. Install nvm's copies first, so the global CLIs keep working (agents depend on them on machines such as `hlx-prod-ubun-01`):
 
-On Linux, first install what SDKMAN needs, or its install stops step 4 (and the manual steps below): `sudo apt-get install -y zip unzip`.
+On Linux, first run `sudo apt-get install -y zip unzip libatomic1`. Without `libatomic1`, Node 26 does not start in step 2; without `zip` and `unzip`, the SDKMAN install stops step 4 (and the manual steps below).
 
 1. Pull the change and apply only nvm and the shell files. mise keeps its config and tools. This makes no backup, so first copy any existing `~/.nvm/default-packages` you want to keep somewhere else:
 

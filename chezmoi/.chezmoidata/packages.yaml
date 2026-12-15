@@ -7,11 +7,13 @@
 # GUI apps (Ghostty, Bitwarden, ...) are installed by hand, see README.md.
 packages:
   # Linux only, installed with apt when missing. Everything here is either
-  # needed before chezmoi runs (curl, git, zsh, zip and unzip for SDKMAN) or has no mise package (htop).
+  # needed before the tools run (curl, git, zsh, zip and unzip for SDKMAN, libatomic1 for Node 26)
+  # or has no mise package (htop).
   apt:
     - curl
     - git
     - zsh
     - zip
     - unzip
+    - libatomic1
     - htop
