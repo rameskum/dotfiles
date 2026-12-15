@@ -76,6 +76,8 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
    ~/.local/bin/mise x chezmoi@latest -- chezmoi init --apply rameskum/dotfiles
    ```
 
+   The apply installs nvm and SDKMAN from their pinned releases. The bash, `zip` and `unzip` that macOS ships are enough.
+
 3. Install Node and Java in a new shell: `nvm install 26` and `sdk install java 25-tem`.
 4. Install Bitwarden by hand and turn its SSH agent on.
 5. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
@@ -116,19 +118,41 @@ Update everything with `mise upgrade`.
 
 nvm and SDKMAN are loaded on the first `nvm` or `sdk` (and, before the first Node is installed, `node`, `npm` or `npx`), so shell startup pays nothing for them.
 The default Node's `bin` directory (global CLIs included) and SDKMAN's `current` Java, Maven and Gradle are on PATH from `~/.zshenv`, so scripts and `ssh host cmd` find them without loading either manager.
-The limits: only a numeric default alias (`nvm alias default 26`, what the first `nvm install` sets) or `node` is put on PATH that way; `lts/*` waits for nvm to load. `nvm use` and `sdk use` work after the manager has loaded (the first `nvm` or `sdk` call does that), not in a script that has not sourced them.
+The limits: only a numeric default alias (`nvm alias default 26`, what the first `nvm install` sets) or `node` is put on PATH that way; `lts/*` waits for nvm to load. `nvm use` and `sdk use` work after the manager has loaded (the first `nvm` or `sdk` call does that), not in a script that has not sourced them. Shells started from that one keep the chosen version.
 
 - Bump nvm: change the tag in `chezmoi/.chezmoiexternal.toml`, then `chezmoi apply`.
 - Global npm CLIs: edit `chezmoi/dot_nvm/default-packages`. It applies to Nodes installed afterwards; for one already installed, `npm install -g <package>` or `nvm reinstall-packages <version>`.
-- SDKMAN is installed once with its official installer (`rcupdate=false`, so it leaves `~/.zshrc` alone). It updates itself with `sdk selfupdate`.
+- SDKMAN is installed once from its release files, pinned in `chezmoi/.chezmoiscripts/run_once_after_25-sdkman-install.sh.tmpl`, and leaves `~/.zshrc` alone. Its own installer is not used, because that needs bash 4 and macOS ships 3.2. An installed SDKMAN updates itself with `sdk selfupdate`; the pin only decides what a new machine gets.
 
 #### Moving a machine from mise's Node and Java
 
-`mise prune` runs on every apply and removes the old mise Node, Java and npm tools, so apply in two steps (on a machine where agents depend on those CLIs, such as `hlx-prod-ubun-01`, this keeps them working until nvm has its copies):
+A full apply takes Node, Java and the npm tools off mise's list, and its scripts then prune the old copies. Install nvm's copies first, so the global CLIs keep working (agents depend on them on machines such as `hlx-prod-ubun-01`):
 
-1. `chezmoi apply --exclude=scripts` (installs nvm and its `default-packages`, runs no script, so nothing is pruned).
-2. In a new shell: `nvm install 26`. Confirm the global CLIs resolve from nvm: `whence -p gh-axi tasks-axi lavish-axi quota-axi chrome-devtools-axi` should print paths under `~/.nvm/versions/node/`.
-3. `chezmoi apply` (installs SDKMAN, then prunes the mise copies; opencode now comes from its prebuilt binary, since its npm package needs a Node at install time), then `sdk install java 25-tem`.
+1. Pull the change and apply only nvm and the shell files. mise keeps its config and tools:
+
+   ```sh
+   chezmoi update --apply=false
+   chezmoi apply ~/.nvm ~/.zshenv ~/.zshrc
+   ```
+
+2. In a new shell, install Node and make it the default: `nvm install 26 && nvm alias default 26`.
+   If `~/.nvm` already had that exact version, nvm does not add the default packages; run `npm install -g $(grep -v '^#' ~/.nvm/default-packages)`.
+3. In another new shell, confirm the global CLIs resolve from nvm: `whence -p node acpx backpass chrome-devtools-axi clerk gh-axi gnhf lavish-axi quota-axi tasks-axi pyright tsc typescript-language-server` should print only paths under `~/.nvm/versions/node/`. Restart long-running sessions and agents, which still have mise's paths.
+4. `chezmoi apply`. It installs the changed mise tools (opencode now comes from its prebuilt binary), prunes the old mise copies and installs SDKMAN. Then, in a new shell, `sdk install java 25-tem`.
+
+On a machine set up with `DOTFILES_SKIP_INSTALL` (`installPackages = false` in `~/.config/chezmoi/chezmoi.toml`, for example `hlx-prod-ubun-01`), the install scripts do not run in step 4. SDKMAN is not installed, `mise install` is not run, and `mise prune` is not run, so the old mise copies of Node, Java and the npm tools stay on disk. After step 4, do one of these:
+
+- Turn the install scripts on for good (this also enables the apt script and the brain clone and schedule): `env -u DOTFILES_SKIP_INSTALL chezmoi init`, then `chezmoi apply`.
+- Or run the same steps by hand, pruning only after step 3 confirmed nvm's CLIs:
+
+  ```sh
+  chezmoi execute-template --override-data '{"installPackages": true}' \
+    < "$(chezmoi source-path)/.chezmoiscripts/run_once_after_25-sdkman-install.sh.tmpl" | sh
+  mise install
+  mise prune          # or `mise uninstall` the old tools one by one
+  ```
+
+Then, in a new shell, `sdk install java 25-tem`.
 
 ### Brain
 
@@ -188,7 +212,7 @@ CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout
 - a real interactive zsh session in a pseudo-terminal (`tests/shell-pty.py`) draws the prompt with this OS's logo, completes a path with Tab and offers an earlier command as a suggestion;
 - every alias that applies here is defined with the command from `aliases.yaml`; completion, autosuggestions, syntax highlighting, history substring search, fzf and zoxide are loaded;
 - every mise tool is installed and comes first on PATH, in interactive and non-interactive zsh;
-- node and java are not mise tools and mise lists no npm tools; `~/.nvm/default-packages` matches the source; `nvm` and `sdk` load on first use and not at startup; a default nvm Node is on PATH in interactive and non-interactive zsh without loading nvm.
+- node, java and the npm tools are not mise tools; `~/.nvm/default-packages` matches the source; `nvm` and `sdk` load on first use and not at startup; the default nvm Node and the current SDKMAN Java are on PATH in interactive and non-interactive zsh without loading either manager, and a version chosen in a parent shell is kept.
 
 To run the same checks on a machine where you applied the setup: `tests/verify-zsh.sh`.
 

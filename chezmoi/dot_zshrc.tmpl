@@ -39,7 +39,13 @@ fi
 if [[ -s $SDKMAN_DIR/bin/sdkman-init.sh ]]; then
   sdk() {
     unset -f sdk
+    local name
+    local -A homes
+    for name in ${(k)parameters[(I)*_HOME]}; do
+      [[ ${(P)name} == $SDKMAN_DIR/candidates/* ]] && homes[$name]=${(P)name}
+    done
     source "$SDKMAN_DIR/bin/sdkman-init.sh"
+    for name in ${(k)homes}; do export "$name=$homes[$name]"; done
     sdk "$@"
   }
 fi
