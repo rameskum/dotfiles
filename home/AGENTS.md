@@ -20,7 +20,7 @@
 
 - Before deploying, adding or configuring any service, read `~/brain/machines/services.md` and use what already runs there; `rameskum/homelab` is the source of truth for how it is set up.
 - Read the brain file before acting on its topic.
-- A lasting fact that matters outside the current project goes to the brain as a pull request, never a push to `main`.
+- A lasting fact that matters outside the current project goes to the brain as a pull request, never a push to `main`. Prepare that PR in a separate clone or `git worktree add` outside `~/brain`; never switch branches or commit in `~/brain` itself.
 - Facts specific to one repo stay in that repo.
 
 ## Maintaining this file
