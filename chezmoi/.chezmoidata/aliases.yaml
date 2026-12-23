@@ -22,8 +22,6 @@ aliases:
     command: git switch main
   - name: cc
     command: claude --dangerously-skip-permissions
-  - name: co
-    command: codex --full-auto
   # eza (Linux; plain ls on macOS, where mise has no eza binary).
   - name: ls
     command: eza --icons=auto --git
