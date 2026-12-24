@@ -87,6 +87,10 @@ bindkey '^[OB' history-substring-search-down
 {{   if $requires }}(( $+commands[{{ $requires }}] )) && {{ end -}}
 alias -- {{ .name }}={{ .command | squote }}
 {{ end }}
+# A dropped SSH session can leave mouse or focus reporting on: switch both off.
+_reset_terminal_modes() { [[ -t 1 ]] && print -n '\e[?1000;1002;1003;1004;1005;1006;1015l' }
+autoload -Uz add-zsh-hook && add-zsh-hook precmd _reset_terminal_modes
+
 # fzf (Ctrl+R history, Ctrl+T files), zoxide (`z`), then the prompt last.
 (( $+commands[fzf] )) && source <(fzf --zsh)
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
