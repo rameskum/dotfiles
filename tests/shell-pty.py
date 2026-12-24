@@ -5,8 +5,8 @@
 
 Checks what only a terminal can show: ~/.zshrc loads without errors, the
 starship prompt from starship.toml (with this OS's <os-symbol>) is drawn, Tab
-completes a path, and a command typed earlier is offered back as an
-autosuggestion. Run by tests/verify-zsh.sh.
+completes a path, a command typed earlier is offered back as an
+autosuggestion, and mouse modes a program left on are off at the next prompt. Run by tests/verify-zsh.sh.
 """
 import fcntl
 import os
@@ -35,6 +35,18 @@ def read_for(fd, seconds):
         if not chunk:
             return out.decode("utf-8", "replace")
         out += chunk
+
+
+# Mouse and focus reporting modes ~/.zshrc switches off before each prompt.
+LEFTOVER_MODES = ("1000", "1002", "1003", "1005", "1006", "1015", "1004")
+
+
+def mode_states(out):
+    """The last state of each DEC private mode set or reset in `out`."""
+    states = {}
+    for params, state in re.findall(r"\x1b\[\?([0-9;]+)([hl])", out):
+        states.update(dict.fromkeys(params.split(";"), state))
+    return states
 
 
 def main():
@@ -80,7 +92,19 @@ def main():
     typed = ANSI.sub("", read_for(fd, 1.5))
     check("e_please" in typed, "autosuggestion offers the earlier command", repr(typed))
 
-    os.write(fd, b"\x03exit\r")
+    os.write(fd, b"\x03")
+    read_for(fd, 0.5)
+
+    # A program that dies without cleaning up (a dropped SSH session) leaves
+    # mouse reporting on. zsh's own bracketed paste (2004) must stay on.
+    modes = ";".join(LEFTOVER_MODES)
+    os.write(fd, f"printf '\\e[?{modes}h'\r".encode())
+    states = mode_states(read_for(fd, 1.5))
+    still_on = [mode for mode in LEFTOVER_MODES if states.get(mode) != "l"]
+    check(not still_on, "leftover mouse modes are off at the next prompt", f"still on: {still_on}")
+    check(states.get("2004") == "h", "bracketed paste stays on at the prompt", repr(states))
+
+    os.write(fd, b"exit\r")
     read_for(fd, 0.5)
     # Never hang CI on a shell that will not exit.
     deadline = time.time() + 3
