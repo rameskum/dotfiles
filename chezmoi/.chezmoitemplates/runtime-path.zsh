@@ -7,12 +7,22 @@ export SDKMAN_DIR=$HOME/.sdkman
 
 # nvm: the version `nvm use` chose in a parent shell (NVM_BIN), else the bin
 # directory of the default alias (`nvm alias default`, set by the
-# first `nvm install`). Only a version number ("26", "v26.1.0") or "node" is
-# resolved here; "lts/*" and other aliases wait for nvm to load.
+# first `nvm install`). A version number ("26", "v26.1.0"), "node" and the LTS
+# aliases ("lts/*", "lts/krypton") are resolved here; others wait for nvm to load.
 if [[ ${NVM_BIN-} == $NVM_DIR/versions/* && -d $NVM_BIN ]]; then
   path=("$NVM_BIN" $path)
 elif [[ -r $NVM_DIR/alias/default ]]; then
   _nvm_default=$(<$NVM_DIR/alias/default)
+  # nvm keeps LTS aliases as files: lts/* -> lts/krypton -> v24.19.0. That is the
+  # newest release nvm knows of, maybe not installed, so only its major counts.
+  if [[ $_nvm_default == lts/* ]]; then
+    repeat 2; do
+      if [[ $_nvm_default == lts/* && -r $NVM_DIR/alias/$_nvm_default ]]; then
+        _nvm_default=$(<$NVM_DIR/alias/$_nvm_default)
+      fi
+    done
+    _nvm_default=${_nvm_default%%.*}
+  fi
   _nvm_default=${_nvm_default#v}
   case $_nvm_default in
     node | stable) _nvm_dirs=($NVM_DIR/versions/node/v*(NnOn/)) ;;

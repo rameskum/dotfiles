@@ -164,10 +164,14 @@ fake() { # path of a command, what it prints
   printf '#!/bin/sh\necho %s\n' "$2" >"$1"
   chmod +x "$1"
 }
-for version in v99.1.0 v99.9.0 v99.10.0; do
+for version in v98.1.0 v98.2.0 v99.1.0 v99.9.0 v99.10.0; do
   fake "$fakehome/.nvm/versions/node/$version/bin/node" "$version"
 done
-mkdir -p "$fakehome/.nvm/alias" "$fakehome/.sdkman"
+mkdir -p "$fakehome/.nvm/alias/lts" "$fakehome/.sdkman"
+# As nvm writes them. The LTS release is newer than any installed Node of its
+# line, as after `nvm ls-remote` has seen a new release.
+echo lts/fake >"$fakehome/.nvm/alias/lts/*"
+echo v98.3.0 >"$fakehome/.nvm/alias/lts/fake"
 for part in "$HOME"/.sdkman/*; do
   [ "${part##*/}" = candidates ] || cp -R "$part" "$fakehome/.sdkman/"
 done
@@ -187,6 +191,12 @@ for mode in -c -ic; do
     echo "$default" >"$fakehome/.nvm/alias/default"
     in_fakehome "nvm default '$default' is the newest match (zsh $mode)" v99.10.0 "$mode" 'node -v'
   done
+  # From /bin/sh, which does not see the node function of ~/.zshrc.
+  for default in 'lts/*' lts/fake; do
+    echo "$default" >"$fakehome/.nvm/alias/default"
+    in_fakehome "nvm default '$default' is the newest installed Node of that line (zsh $mode)" v98.2.0 "$mode" '/bin/sh -c "node -v"'
+  done
+  echo node >"$fakehome/.nvm/alias/default"
   in_fakehome "current SDKMAN java is on PATH (zsh $mode)" "99-fake $java/current" "$mode" 'print -r -- $(java) $JAVA_HOME'
   in_fakehome "Node chosen in the parent shell is kept (zsh $mode)" v99.1.0 \
     -c "NVM_BIN=\$NVM_DIR/versions/node/v99.1.0/bin zsh $mode 'node -v'"

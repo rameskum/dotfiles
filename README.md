@@ -120,7 +120,7 @@ Update everything with `mise upgrade`.
 
 nvm and SDKMAN are loaded on the first `nvm` or `sdk` (and, before the first Node is installed, `node`, `npm` or `npx`), so shell startup pays nothing for them.
 The default Node's `bin` directory (global CLIs included) and SDKMAN's `current` Java, Maven and Gradle are on PATH from `~/.zshenv`, so scripts and `ssh host cmd` find them without loading either manager.
-The limits: only a numeric default alias (`nvm alias default 26`, what the first `nvm install` sets) or `node` is put on PATH that way; `lts/*` waits for nvm to load. `nvm use` and `sdk use` work after the manager has loaded (the first `nvm` or `sdk` call does that), not in a script that has not sourced them. Shells started from that one keep the chosen version.
+The limits: only a default alias that is a version number (`nvm alias default 26`), `node` or an LTS alias (`lts/*`, `lts/krypton`; the newest installed Node of that line) is put on PATH that way; any other alias waits for nvm to load. `nvm use` and `sdk use` work after the manager has loaded (the first `nvm` or `sdk` call does that), not in a script that has not sourced them. Shells started from that one keep the chosen version.
 
 - Bump nvm: change the tag in `chezmoi/.chezmoiexternal.toml`, then `chezmoi apply`.
 - Global npm CLIs: edit `chezmoi/dot_nvm/default-packages`. It applies to Nodes installed afterwards; for one already installed, `npm install -g <package>` or `nvm reinstall-packages <version>`.
@@ -216,7 +216,7 @@ CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout
 - a real interactive zsh session in a pseudo-terminal (`tests/shell-pty.py`) draws the prompt with this OS's logo, completes a path with Tab, offers an earlier command as a suggestion, and has switched off the mouse reporting a program left on by the next prompt;
 - every alias that applies here is defined with the command from `aliases.yaml`; completion, autosuggestions, syntax highlighting, history substring search, fzf and zoxide are loaded;
 - every mise tool is installed and comes first on PATH, in interactive and non-interactive zsh;
-- node, java and the npm tools are not mise tools; `~/.nvm/default-packages` matches the source; `nvm` and `sdk` load on first use and not at startup; the default nvm Node and the current SDKMAN Java are on PATH in interactive and non-interactive zsh without loading either manager, and a version chosen in a parent shell is kept.
+- node, java and the npm tools are not mise tools; `~/.nvm/default-packages` matches the source; `nvm` and `sdk` load on first use and not at startup; the default nvm Node (also when the default is an LTS alias) and the current SDKMAN Java are on PATH in interactive and non-interactive zsh without loading either manager, and a version chosen in a parent shell is kept.
 
 To run the same checks on a machine where you applied the setup: `tests/verify-zsh.sh`.
 
