@@ -18,7 +18,7 @@ jobs:
     name: static checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: The secret check catches every shape it should
         run: tests/no-secrets-selftest.sh
       - name: No secret values in any tracked file
@@ -53,7 +53,7 @@ jobs:
       # The runner has no access to the private brain repo.
       DOTFILES_SKIP_BRAIN: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The runner image leaves /usr/share/zsh/vendor-completions world
       # writable (it is 755 on a real Ubuntu), and compinit then refuses to
