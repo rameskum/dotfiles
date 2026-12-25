@@ -3,6 +3,10 @@
 #   \uf31b ubuntu  \uf306 debian  \uf179 apple  \uf17c linux
 #   \ue0a0 git branch  \ue73c python  \ue718 node
 
+# No blank line from starship: it would put one above the first prompt of a new
+# window too. ~/.zshrc adds it before every later prompt.
+add_newline = false
+
 format = """\
 $os\
 $directory\

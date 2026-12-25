@@ -213,7 +213,7 @@ CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout
 - the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;
 - the rendered agent instruction files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`) are files, not links, and carry `home/AGENTS.md`;
 - every symlink chezmoi manages resolves;
-- a real interactive zsh session in a pseudo-terminal (`tests/shell-pty.py`) draws the prompt with this OS's logo, completes a path with Tab, offers an earlier command as a suggestion, and has switched off the mouse reporting a program left on by the next prompt;
+- a real interactive zsh session in a pseudo-terminal (`tests/shell-pty.py`) draws the prompt with this OS's logo (at the very top, and after `clear` or Ctrl+L, with a blank line before each later prompt), completes a path with Tab, offers an earlier command as a suggestion, and has switched off the mouse reporting a program left on by the next prompt;
 - every alias that applies here is defined with the command from `aliases.yaml`; completion, autosuggestions, syntax highlighting, history substring search, fzf and zoxide are loaded;
 - every mise tool is installed and comes first on PATH, in interactive and non-interactive zsh;
 - node, java and the npm tools are not mise tools; `~/.nvm/default-packages` matches the source; `nvm` and `sdk` load on first use and not at startup; the default nvm Node (also when the default is an LTS alias) and the current SDKMAN Java are on PATH in interactive and non-interactive zsh without loading either manager, and a version chosen in a parent shell is kept.

@@ -94,4 +94,18 @@ autoload -Uz add-zsh-hook && add-zsh-hook precmd _reset_terminal_modes
 # fzf (Ctrl+R history, Ctrl+T files), zoxide (`z`), then the prompt last.
 (( $+commands[fzf] )) && source <(fzf --zsh)
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
-(( $+commands[starship] )) && eval "$(starship init zsh)"
+if (( $+commands[starship] )); then
+  eval "$(starship init zsh)"
+
+  # starship.toml has add_newline off: a blank line goes before every prompt but
+  # the first of a shell and the one after `clear` or Ctrl+L. It is part of
+  # PROMPT, not printed by the hook, so that zsh can still end an unfinished
+  # last line of output first.
+  _prompt_gap_precmd() { _prompt_gap=$_next_prompt_gap _next_prompt_gap=$'\n' }
+  _prompt_gap_preexec() { [[ $3 == (clear|reset) ]] && _next_prompt_gap= }
+  _prompt_gap_clear_screen() { _prompt_gap= && zle .reset-prompt && zle .clear-screen }
+  add-zsh-hook precmd _prompt_gap_precmd
+  add-zsh-hook preexec _prompt_gap_preexec
+  zle -N clear-screen _prompt_gap_clear_screen
+  PROMPT='${_prompt_gap}'$PROMPT
+fi
