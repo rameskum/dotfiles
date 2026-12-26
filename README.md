@@ -207,7 +207,10 @@ HOME=$home DOTFILES_SKIP_INSTALL=1 ~/.local/bin/mise x chezmoi@latest -- chezmoi
 
 ## Checking it works
 
-CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout on `ubuntu-latest` and `macos-latest`: mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/ssh-agent.sh` (the ssh config uses the Bitwarden agent only when its socket exists, and an agent in `SSH_AUTH_SOCK` works without it) and `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup, and a seeded `~/brain/INDEX.md` ends each rendered agent instruction file). `verify-zsh.sh` checks:
+CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout on `ubuntu-latest` and `macos-latest`.
+The Mac job is skipped when no changed file can affect a Mac (documents, agent texts, Linux-only files; the list is in `.github/scripts/mac-needed.sh`), and runs every Monday in any case.
+When GitHub has no Mac free, `.github/workflows/mac-retry.yml` starts the job again after 30 minutes, 1 hour and 2 hours, then stops and says so on the commit.
+Each job runs mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/ssh-agent.sh` (the ssh config uses the Bitwarden agent only when its socket exists, and an agent in `SSH_AUTH_SOCK` works without it) and `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup, and a seeded `~/brain/INDEX.md` ends each rendered agent instruction file). `verify-zsh.sh` checks:
 
 - starship.toml, the Ghostty config, git config, ssh config and `github.pub` are byte-identical to the source;
 - the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;
@@ -237,5 +240,5 @@ To run the same checks on a machine where you applied the setup: `tests/verify-z
   - `private_dot_config/systemd/`, `private_Library/` - the brain sync timer (Linux) and launchd agent (macOS).
   - `.chezmoi.toml.tmpl` - init-time settings.
 - `home/` - the agent instructions (rendered) and files that are linked, not copied (Neovim, herdr, pi, opencode).
-- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `backup.sh`, `no-secrets.sh` (all tracked files) and its `no-secrets-selftest.sh`.
-- `.github/workflows/chezmoi.yml` - the CI workflow.
+- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `backup.sh`, `no-secrets.sh` (all tracked files) and its `no-secrets-selftest.sh`, and `ci-selftest.sh` (the Mac rule and retry).
+- `.github/` - the CI workflow (`workflows/chezmoi.yml`), the Mac retry (`workflows/mac-retry.yml`) and their `scripts/`.

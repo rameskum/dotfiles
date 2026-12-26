@@ -4,11 +4,18 @@ name: chezmoi
 # `chezmoi init --apply` (chezmoi run through mise), then the same checks a
 # person would run. A second apply must change nothing, and a first apply over
 # existing files must back them up.
+#
+# The Mac job runs only when a changed file can affect the Mac
+# (.github/scripts/mac-needed.sh), and every week in any case, so that a changed
+# runner image is noticed. .github/workflows/mac-retry.yml starts it again when
+# GitHub had no Mac free.
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
 
 permissions:
   contents: read
@@ -23,6 +30,8 @@ jobs:
         run: tests/no-secrets-selftest.sh
       - name: No secret values in any tracked file
         run: tests/no-secrets.sh
+      - name: The Mac rule and the Mac retry decide correctly
+        run: tests/ci-selftest.sh
       - name: Install mise
         run: |
           curl -fsSL https://mise.run | sh
@@ -31,7 +40,7 @@ jobs:
       # script is the same on both OSes.
       - name: shellcheck the test scripts and the rendered install scripts
         run: |
-          shellcheck tests/*.sh chezmoi/.chezmoiscripts/*.sh
+          shellcheck tests/*.sh .github/scripts/*.sh chezmoi/.chezmoiscripts/*.sh
           for script in chezmoi/.chezmoiscripts/*.sh.tmpl; do
             out="$RUNNER_TEMP/$(basename "$script" .tmpl)"
             mise x chezmoi@latest -- chezmoi --source "$GITHUB_WORKSPACE" execute-template \
@@ -39,13 +48,55 @@ jobs:
             shellcheck "$out"
           done
 
+  changes:
+    name: what changed
+    runs-on: ubuntu-latest
+    outputs:
+      mac: ${{ steps.mac.outputs.mac }}
+      os: ${{ steps.mac.outputs.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Can the change affect the Mac?
+        id: mac
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A pull request is checked out as a merge commit, whose first
+          # parent is the base branch. The weekly run compares with nothing.
+          case $GITHUB_EVENT_NAME in
+            pull_request) base=HEAD^1 ;;
+            push) base=$BEFORE ;;
+            *) base= ;;
+          esac
+          # No usable base (a force push, say) means the Mac is checked.
+          mac=true
+          if [ -n "$base" ] && files=$(git -c core.quotePath=false diff --no-renames --name-only "$base" HEAD); then
+            mac=$(printf '%s\n' "$files" | .github/scripts/mac-needed.sh)
+          fi
+          os='["ubuntu-latest"]'
+          if [ "$mac" = true ]; then os='["ubuntu-latest","macos-latest"]'; fi
+          echo "mac=$mac" >> "$GITHUB_OUTPUT"
+          echo "os=$os" >> "$GITHUB_OUTPUT"
+
+  mac-not-needed:
+    name: apply (macos-latest) not needed
+    needs: changes
+    if: needs.changes.outputs.mac == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "No Mac check needed. Only documents, agent texts or Linux-only files changed." | tee -a "$GITHUB_STEP_SUMMARY"
+
   apply:
+    # mac-retry.sh looks for the Mac job by this name.
     name: apply (${{ matrix.os }})
+    needs: changes
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(needs.changes.outputs.os) }}
     env:
       # mise downloads tools from GitHub releases; the token avoids the
       # anonymous API rate limit.
