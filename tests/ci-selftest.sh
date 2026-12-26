@@ -32,6 +32,7 @@ rule true "PR 38" README.md chezmoi/dot_zshrc.tmpl chezmoi/private_dot_config/st
 rule false "PR 39" home/AGENTS.md
 rule false "documents and agent texts" README.md AGENTS.md chezmoi/private_dot_agents/skills/babysit/SKILL.md
 rule false "Linux-only files" chezmoi/private_dot_config/systemd/user/brain-sync.timer \
+  chezmoi/private_dot_local/private_share/private_applications/ghostty_ghostty.desktop \
   chezmoi/.chezmoiscripts/run_onchange_before_10-apt-packages.sh.tmpl chezmoi/.chezmoidata/packages.yaml
 rule false "nothing changed" ""
 rule true "a new kind of file" README.md chezmoi/dot_newrc

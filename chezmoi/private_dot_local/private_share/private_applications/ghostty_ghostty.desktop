@@ -1,0 +1,24 @@
+# Managed by chezmoi (rameskum/dotfiles). Replaces the launcher of the Ghostty
+# snap (same file name). The snap looks for NVIDIA's EGL Wayland libraries only
+# inside itself, where they are not, and then draws on the CPU (llvmpipe). Both
+# variables are needed; ~/.zshenv clears LD_LIBRARY_PATH again in its shells.
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Ghostty
+Comment=A terminal emulator
+TryExec=/snap/bin/ghostty
+Exec=env LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu __EGL_EXTERNAL_PLATFORM_CONFIG_DIRS=/usr/share/egl/egl_external_platform.d /snap/bin/ghostty --gtk-single-instance=true
+Icon=/snap/ghostty/current/share/icons/hicolor/512x512/apps/com.mitchellh.ghostty.png
+Categories=System;TerminalEmulator;
+Keywords=terminal;tty;pty;
+StartupNotify=true
+StartupWMClass=com.mitchellh.ghostty
+Terminal=false
+Actions=new-window;
+X-SnapInstanceName=ghostty
+X-SnapAppName=ghostty
+
+[Desktop Action new-window]
+Name=New Window
+Exec=env LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu __EGL_EXTERNAL_PLATFORM_CONFIG_DIRS=/usr/share/egl/egl_external_platform.d /snap/bin/ghostty --gtk-single-instance=true
