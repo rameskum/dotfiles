@@ -36,9 +36,9 @@ The first apply replaces these paths if the machine already has them, directorie
 - `~/.nvm/default-packages`
 - `~/.local/share/applications/ghostty_ghostty.desktop` (Linux)
 - `~/.ssh/{config,github.pub}`
-- `~/.claude/CLAUDE.md`, `~/.claude/skills/{babysit,goodnight}`, `~/.codex/AGENTS.md`
+- `~/.claude/CLAUDE.md`, `~/.claude/skills/{babysit,find-work,goodnight}`, `~/.codex/AGENTS.md`
 - `~/.pi/agent/{extensions,themes}` (whole directories become links), `~/.pi/agent/{models.json,settings.json}`
-- `~/.agents/.skill-lock.json`, `~/.agents/skills/{babysit,goodnight}/SKILL.md`
+- `~/.agents/.skill-lock.json`, `~/.agents/skills/{babysit,find-work,goodnight}/SKILL.md`
 - `~/.config/systemd/user/brain-sync.{service,timer}` (Linux), `~/Library/LaunchAgents/dev.rameskum.brain-sync.plist` (macOS)
 
 Before writing anything, it moves each one that differs from what it is about to write into `~/.dotfiles-backup/<timestamp>/`, under the same relative path, and prints what it moved.
@@ -176,6 +176,7 @@ Each run executes `~/brain/bin/brain-sync` (with `--homelab ~/github/rameskum/ho
 - My own skills:
   - `goodnight` (run `/goodnight [focus]` from a Firstmate home before bed for an overnight review, issue and fix run across my 3 most recently pushed repos, with a Lavish morning report).
   - `babysit` (type `babysit [instructions] [until <time>]` to a Firstmate home to let it keep the backlog moving and merge routine PRs for me until I type `stop`; anything risky or critical waits for me, and `stop` renders a short Lavish report).
+  - `find-work` (Firstmate loads it, or you ask it to find something to work on, when worker places are free: it picks the next useful work, starts it and reports what started).
 
 ### Switches
 

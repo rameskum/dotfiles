@@ -30,7 +30,7 @@ rule true "PR 35" README.md chezmoi/dot_zshrc.tmpl tests/shell-pty.py
 rule true "PR 37" README.md chezmoi/.chezmoitemplates/runtime-path.zsh tests/verify-zsh.sh
 rule true "PR 38" README.md chezmoi/dot_zshrc.tmpl chezmoi/private_dot_config/starship.toml tests/shell-pty.py
 rule false "PR 39" home/AGENTS.md
-rule false "documents and agent texts" README.md AGENTS.md chezmoi/private_dot_agents/skills/babysit/SKILL.md
+rule false "documents and agent texts" README.md AGENTS.md chezmoi/private_dot_agents/skills/babysit/SKILL.md chezmoi/private_dot_agents/skills/find-work/SKILL.md
 rule false "Linux-only files" chezmoi/private_dot_config/systemd/user/brain-sync.timer \
   chezmoi/private_dot_local/private_share/private_applications/ghostty_ghostty.desktop \
   chezmoi/.chezmoiscripts/run_onchange_before_10-apt-packages.sh.tmpl chezmoi/.chezmoidata/packages.yaml
