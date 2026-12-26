@@ -49,6 +49,15 @@ same() { # source path under chezmoi/, target path under $HOME
 same private_dot_config/starship.toml .config/starship.toml
 same private_dot_config/ghostty/config.ghostty .config/ghostty/config.ghostty
 same private_dot_config/git/config .config/git/config
+if [ "$os_id" != macos ]; then
+  same private_dot_local/private_share/private_applications/ghostty_ghostty.desktop .local/share/applications/ghostty_ghostty.desktop
+  # The library path in that launcher is for Ghostty only; any other is kept.
+  for value in /usr/lib/x86_64-linux-gnu /usr/lib/x86_64-linux-gnu: /opt/mine; do
+    case $value in /opt/mine) expected=$value ;; *) expected="unset" ;; esac
+    got=$(LD_LIBRARY_PATH=$value zsh -c 'print -r -- ${LD_LIBRARY_PATH-unset}')
+    [ "$got" = "$expected" ] && pass "LD_LIBRARY_PATH=$value is $expected in zsh" || fail "LD_LIBRARY_PATH=$value is '$got' in zsh, expected $expected"
+  done
+fi
 same private_dot_ssh/private_config .ssh/config
 same private_dot_ssh/private_github.pub .ssh/github.pub
 # ssh refuses a config that others can write.

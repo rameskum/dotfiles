@@ -12,6 +12,7 @@ while IFS= read -r path || [ -n "$path" ]; do
     README.md | AGENTS.md | home/AGENTS.md | chezmoi/private_dot_agents/skills/*.md) ;;
     # Linux only.
     chezmoi/private_dot_config/systemd/*) ;;
+    chezmoi/private_dot_local/private_share/private_applications/*) ;;
     chezmoi/.chezmoiscripts/run_onchange_before_10-apt-packages.sh.tmpl | chezmoi/.chezmoidata/packages.yaml) ;;
     # Never runs in the Mac job.
     tests/no-secrets.sh | tests/no-secrets-selftest.sh | tests/ci-selftest.sh) ;;

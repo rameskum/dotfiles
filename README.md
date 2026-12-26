@@ -16,7 +16,7 @@ Every CLI tool and runtime comes from [mise](https://mise.jdx.dev), except Node 
 | CLI tools and runtimes | mise, `~/.config/mise/config.toml` | same, without eza |
 | Node | nvm in `~/.nvm` (pinned release, loads on first use); `~/.nvm/default-packages` lists the global npm CLIs every installed Node gets | same |
 | Java, Maven, Gradle | SDKMAN in `~/.sdkman` (loads on first use) | same |
-| Terminal | Ghostty, `~/.config/ghostty/config.ghostty` (it bundles JetBrains Mono and the Nerd Font symbols) | same |
+| Terminal | Ghostty, `~/.config/ghostty/config.ghostty` (it bundles JetBrains Mono and the Nerd Font symbols); its launcher in `~/.local/share/applications` makes the snap use an NVIDIA GPU | same, without the launcher |
 | git, ssh | `~/.config/git/config`; `~/.ssh/config` with the Bitwarden SSH agent | same |
 | Agent config | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, opencode `AGENTS.md`: rendered from `home/AGENTS.md` plus the [brain](https://github.com/rameskum/brain) index. opencode config, pi, herdr, Neovim: symlinks into `home/` in this repo | same |
 | Agent skills | `~/.agents/.skill-lock.json`, my own skills, linked into `~/.claude/skills` | same |
@@ -34,6 +34,7 @@ The first apply replaces these paths if the machine already has them, directorie
 - `~/.zshenv`, `~/.zshrc`
 - `~/.config/{nvim,herdr}` (whole directories become links), `~/.config/{starship.toml,ghostty/config.ghostty,git/config,mise/config.toml}`, `~/.config/opencode/{AGENTS.md,opencode.jsonc}`
 - `~/.nvm/default-packages`
+- `~/.local/share/applications/ghostty_ghostty.desktop` (Linux)
 - `~/.ssh/{config,github.pub}`
 - `~/.claude/CLAUDE.md`, `~/.claude/skills/{babysit,goodnight}`, `~/.codex/AGENTS.md`
 - `~/.pi/agent/{extensions,themes}` (whole directories become links), `~/.pi/agent/{models.json,settings.json}`
@@ -212,7 +213,7 @@ The Mac job is skipped when no changed file can affect a Mac (documents, agent t
 When GitHub has no Mac free, `.github/workflows/mac-retry.yml` starts the job again after 30 minutes, 1 hour and 2 hours, then stops and says so on the commit.
 Each job runs mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/ssh-agent.sh` (the ssh config uses the Bitwarden agent only when its socket exists, and an agent in `SSH_AUTH_SOCK` works without it) and `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup, and a seeded `~/brain/INDEX.md` ends each rendered agent instruction file). `verify-zsh.sh` checks:
 
-- starship.toml, the Ghostty config, git config, ssh config and `github.pub` are byte-identical to the source;
+- starship.toml, the Ghostty config, git config, ssh config and `github.pub` are byte-identical to the source, and on Linux the Ghostty launcher, whose `LD_LIBRARY_PATH` does not reach zsh;
 - the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;
 - the rendered agent instruction files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`) are files, not links, and carry `home/AGENTS.md`;
 - every symlink chezmoi manages resolves;
