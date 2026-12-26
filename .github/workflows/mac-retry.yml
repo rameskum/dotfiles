@@ -1,0 +1,45 @@
+name: retry the Mac check
+
+# GitHub sometimes has no hosted Mac free and cancels the job after 15 minutes.
+# This starts that job again after 30 minutes, 1 hour and 2 hours, then stops.
+# workflow_run always runs the default branch's copy of this file and of the
+# script, so a pull request (from a fork too) cannot change what runs with the
+# write permissions below.
+
+on:
+  workflow_run:
+    workflows: [chezmoi]
+    types: [completed]
+
+permissions: {}
+
+# A newer attempt of the same run takes over from a job still waiting.
+concurrency:
+  group: mac-retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+jobs:
+  retry:
+    name: retry if GitHub had no Mac
+    # Past the last try, success matters too: it replaces the give-up message.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'cancelled' ||
+      github.event.workflow_run.run_attempt > 4
+    runs-on: ubuntu-latest
+    # The three waits and three queued tries take under five hours.
+    timeout-minutes: 340
+    permissions:
+      contents: read # check out the script
+      actions: write # start the Mac job again
+      checks: read # read GitHub's "not acquired" message
+      statuses: write # say on the commit that it gave up
+    steps:
+      # The default branch, never the code of the run being retried.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: .github/scripts/mac-retry.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
