@@ -112,6 +112,9 @@ jobs:
       - name: Install zsh (Linux)
         if: runner.os == 'Linux'
         run: |
+          # The image's package index goes stale, and apt then gets 404 for
+          # the packages the apply step installs.
+          sudo apt-get update
           sudo apt-get install -y zsh
           sudo chmod -R go-w /usr/share/zsh
 
