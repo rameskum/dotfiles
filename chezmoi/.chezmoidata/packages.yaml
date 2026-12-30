@@ -4,11 +4,11 @@
 # Node comes from nvm (chezmoi/.chezmoiexternal.toml) and Java from SDKMAN
 # (chezmoi/.chezmoiscripts/run_once_after_25-sdkman-install.sh.tmpl); I install the versions.
 # zsh plugins come from chezmoi externals: chezmoi/private_dot_local/private_share/.chezmoiexternal.toml.
-# GUI apps (Ghostty, Bitwarden, ...) are installed by hand, see README.md.
+# GUI apps (Bitwarden, ...) are installed by hand, see README.md; Ghostty too on macOS.
 packages:
   # Linux only, installed with apt when missing. Everything here is either
   # needed before the tools run (curl, git, zsh, zip and unzip for SDKMAN, libatomic1 for Node 26)
-  # or has no mise package (htop).
+  # has no mise package (htop), or serves the OneDrive mount (rclone, fuse3).
   apt:
     - curl
     - git
@@ -17,3 +17,8 @@ packages:
     - unzip
     - libatomic1
     - htop
+    - rclone
+    - fuse3
+  # Linux only, installed when this release's archive has the package.
+  apt_optional:
+    - ghostty

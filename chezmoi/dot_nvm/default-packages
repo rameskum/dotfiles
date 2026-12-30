@@ -12,3 +12,7 @@ tasks-axi
 pyright
 typescript
 typescript-language-server
+@agentclientprotocol/claude-agent-acp
+@open-pencil/cli
+@open-pencil/harness
+@open-pencil/mcp

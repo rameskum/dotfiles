@@ -1,0 +1,2 @@
+# The launcher of the Ghostty snap, replaced by the Ubuntu package's own.
+.local/share/applications/ghostty_ghostty.desktop

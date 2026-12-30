@@ -22,8 +22,4 @@ export {{ $name }}={{ $value | quote }}
 
 # Debian and Ubuntu run compinit in /etc/zsh/zshrc; ~/.zshrc runs it itself.
 skip_global_compinit=1
-
-# Set for Ghostty by its launcher (ghostty_ghostty.desktop), not for its shells.
-# The snap adds the empty entry, which means the current directory.
-[[ $LD_LIBRARY_PATH == /usr/lib/x86_64-linux-gnu(|:) ]] && unset LD_LIBRARY_PATH
 {{- end }}

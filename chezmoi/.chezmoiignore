@@ -3,5 +3,4 @@ Library
 {{- end }}
 {{- if ne .chezmoi.os "linux" }}
 .config/systemd
-.local/share/applications
 {{- end }}

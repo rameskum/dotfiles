@@ -3,9 +3,17 @@
 # ssh doesn't offer every vault key and hit the server's MaxAuthTries limit.
 # A .pub IdentityFile only selects which agent key to use; no private key is
 # ever on disk.
+# Hosts that only one machine needs go in files under ~/.ssh/config.d/.
+Include config.d/*
+
 Host github.com
   IdentitiesOnly yes
   IdentityFile ~/.ssh/github.pub
+
+Host hlx-prod-rpi-01
+  User rameskum
+  IdentitiesOnly yes
+  IdentityFile ~/.ssh/rameskum.pub
 
 # IdentityAgent overrides SSH_AUTH_SOCK, so set it only when the Bitwarden socket
 # exists; otherwise another agent (e.g. a forwarded one) stays in use.

@@ -24,6 +24,17 @@ lazygit = "latest"
 gh = "latest"
 uv = "latest"
 "aqua:anomalyco/opencode" = "latest"
+fastfetch = "latest"
+{{- if eq .chezmoi.os "linux" }}
+# btop publishes no macOS binary.
+btop = "latest"
+{{- end }}
+"github:kunchenguid/treehouse" = "latest"
+
+# Infrastructure
+opentofu = "latest"
+"pipx:ansible-core" = "latest"
+infisical = "latest"
 
 # Runtimes
 bun = "latest"
