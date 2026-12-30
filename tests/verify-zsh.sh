@@ -49,17 +49,9 @@ same() { # source path under chezmoi/, target path under $HOME
 same private_dot_config/starship.toml .config/starship.toml
 same private_dot_config/ghostty/config.ghostty .config/ghostty/config.ghostty
 same private_dot_config/git/config .config/git/config
-if [ "$os_id" != macos ]; then
-  same private_dot_local/private_share/private_applications/ghostty_ghostty.desktop .local/share/applications/ghostty_ghostty.desktop
-  # The library path in that launcher is for Ghostty only; any other is kept.
-  for value in /usr/lib/x86_64-linux-gnu /usr/lib/x86_64-linux-gnu: /opt/mine; do
-    case $value in /opt/mine) expected=$value ;; *) expected="unset" ;; esac
-    got=$(LD_LIBRARY_PATH=$value zsh -c 'print -r -- ${LD_LIBRARY_PATH-unset}')
-    [ "$got" = "$expected" ] && pass "LD_LIBRARY_PATH=$value is $expected in zsh" || fail "LD_LIBRARY_PATH=$value is '$got' in zsh, expected $expected"
-  done
-fi
 same private_dot_ssh/private_config .ssh/config
 same private_dot_ssh/private_github.pub .ssh/github.pub
+same private_dot_ssh/private_rameskum.pub .ssh/rameskum.pub
 # ssh refuses a config that others can write.
 [ -z "$(find "$HOME/.ssh/config" \( -perm -020 -o -perm -002 \) -print)" ] \
   && pass ".ssh/config is not group or world writable" || fail ".ssh/config is group or world writable"
@@ -144,7 +136,8 @@ check "zoxide z command" '(( $+functions[z] )) && echo yes'
 # shells (mise activate) and non-interactive ones (shims, via ~/.zshenv).
 missing=$(zsh -i -c 'mise ls --current --missing --no-header' 2>/dev/null)
 [ -z "$missing" ] && pass "mise: every configured tool is installed" || fail "mise: missing tools: $missing"
-for tool in chezmoi starship fzf zoxide rg fd jq bat nvim lazygit gh uv bun; do
+for tool in chezmoi starship fzf zoxide rg fd jq bat nvim lazygit gh uv bun \
+  fastfetch treehouse tofu ansible-playbook infisical; do
   where=$(zsh_i "whence -p $tool" | tail -n 1)
   case $where in */mise/*) pass "$tool from mise" ;; *) fail "$tool not from mise: ${where:-not found}" ;; esac
 done

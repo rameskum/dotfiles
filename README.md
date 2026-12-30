@@ -16,16 +16,17 @@ Every CLI tool and runtime comes from [mise](https://mise.jdx.dev), except Node 
 | CLI tools and runtimes | mise, `~/.config/mise/config.toml` | same, without eza |
 | Node | nvm in `~/.nvm` (pinned release, loads on first use); `~/.nvm/default-packages` lists the global npm CLIs every installed Node gets | same |
 | Java, Maven, Gradle | SDKMAN in `~/.sdkman` (loads on first use) | same |
-| Terminal | Ghostty, `~/.config/ghostty/config.ghostty` (it bundles JetBrains Mono and the Nerd Font symbols); its launcher in `~/.local/share/applications` makes the snap use an NVIDIA GPU | same, without the launcher |
-| git, ssh | `~/.config/git/config`; `~/.ssh/config` with the Bitwarden SSH agent | same |
+| Terminal | Ghostty from apt (Ubuntu releases that carry it), `~/.config/ghostty/config.ghostty` (it bundles JetBrains Mono and the Nerd Font symbols) | same, Ghostty installed by hand |
+| git, ssh | `~/.config/git/config` (`gh` is the GitHub HTTPS credential helper); `~/.ssh/config` with the Bitwarden SSH agent | same |
 | Agent config | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, opencode `AGENTS.md`: rendered from `home/AGENTS.md` plus the [brain](https://github.com/rameskum/brain) index. opencode config, pi, herdr, Neovim: symlinks into `home/` in this repo | same |
 | Agent skills | `~/.agents/.skill-lock.json`, my own skills, linked into `~/.claude/skills` | same |
+| OneDrive | `odmount` / `odumount`, an rclone user service mounting `~/OneDrive` | not set up |
 | Brain | `~/brain`, a clone of the private [brain](https://github.com/rameskum/brain) repo, synced every 15 minutes by a systemd user timer | same, with a launchd agent |
 
-mise installs, from `chezmoi/private_dot_config/mise/config.toml.tmpl`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode and bun.
-nvm installs no Node and SDKMAN no JDK: I install the versions (`nvm install 26`, `sdk install java 25-tem`). Every Node that nvm installs gets my global npm CLIs from `chezmoi/dot_nvm/default-packages` (the `*-axi` tools, acpx, backpass, clerk, gnhf, pyright, TypeScript and its language server).
-On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh zip unzip libatomic1 htop`).
-Nothing else is installed.
+mise installs, from `chezmoi/private_dot_config/mise/config.toml.tmpl`: chezmoi, starship, fzf, zoxide, ripgrep, fd, jq, bat, eza (Linux), Neovim, lazygit, gh, uv, opencode, bun, fastfetch, btop (Linux), treehouse, OpenTofu, ansible-core and the Infisical CLI.
+nvm installs no Node and SDKMAN no JDK: I install the versions (`nvm install 26`, `sdk install java 25-tem`). Every Node that nvm installs gets my global npm CLIs from `chezmoi/dot_nvm/default-packages` (the `*-axi` tools, acpx, backpass, clerk, claude-agent-acp, the open-pencil packages, gnhf, pyright, TypeScript and its language server).
+On Linux, apt installs the few packages listed in `chezmoi/.chezmoidata/packages.yaml` (`curl git zsh zip unzip libatomic1 htop rclone fuse3`, plus `ghostty` where the release has it).
+Nothing else is installed; see [What stays manual](#what-stays-manual).
 
 ## New machine
 
@@ -34,12 +35,11 @@ The first apply replaces these paths if the machine already has them, directorie
 - `~/.zshenv`, `~/.zshrc`
 - `~/.config/{nvim,herdr}` (whole directories become links), `~/.config/{starship.toml,ghostty/config.ghostty,git/config,mise/config.toml}`, `~/.config/opencode/{AGENTS.md,opencode.jsonc}`
 - `~/.nvm/default-packages`
-- `~/.local/share/applications/ghostty_ghostty.desktop` (Linux)
-- `~/.ssh/{config,github.pub}`
+- `~/.ssh/{config,github.pub,rameskum.pub}`
 - `~/.claude/CLAUDE.md`, `~/.claude/skills/{babysit,find-work,goodnight}`, `~/.codex/AGENTS.md`
 - `~/.pi/agent/{extensions,themes}` (whole directories become links), `~/.pi/agent/{models.json,settings.json}`
 - `~/.agents/.skill-lock.json`, `~/.agents/skills/{babysit,find-work,goodnight}/SKILL.md`
-- `~/.config/systemd/user/brain-sync.{service,timer}` (Linux), `~/Library/LaunchAgents/dev.rameskum.brain-sync.plist` (macOS)
+- `~/.config/systemd/user/{brain-sync.service,brain-sync.timer,rclone-onedrive.service}` (Linux), `~/Library/LaunchAgents/dev.rameskum.brain-sync.plist` (macOS)
 
 Before writing anything, it moves each one that differs from what it is about to write into `~/.dotfiles-backup/<timestamp>/`, under the same relative path, and prints what it moved.
 A link or file standing where one of their parent directories belongs (a symlinked `~/.config`, say) is moved there too.
@@ -66,7 +66,7 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
 
 3. Make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and in.
 4. Install Node and Java in a new shell: `nvm install 26` and `sdk install java 25-tem`.
-5. Install by hand: Ghostty (`sudo snap install ghostty --classic`) and Bitwarden (turn its SSH agent on).
+5. Install Bitwarden by hand and turn its SSH agent on. Ghostty comes from apt; a release without the package needs it by hand.
 6. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
 
 ### macOS
@@ -168,6 +168,10 @@ Each run executes `~/brain/bin/brain-sync` (with `--homelab ~/github/rameskum/ho
 - Log: `journalctl --user -u brain-sync` (Linux), `~/Library/Logs/brain-sync.log` (macOS).
 - Cursor has no global instruction file, so the index does not reach it.
 
+### OneDrive (Linux)
+
+Run `rclone config` once and create a remote named `onedrive` (its credentials stay in rclone's own config). Then `odmount` mounts it on `~/OneDrive`, fetching files on demand, and `odumount` unmounts it.
+
 ### Agent skills
 
 - `~/.agents/.skill-lock.json` is tracked: after installing or updating skills, run `chezmoi re-add ~/.agents/.skill-lock.json`.
@@ -201,7 +205,16 @@ HOME=$home DOTFILES_SKIP_INSTALL=1 ~/.local/bin/mise x chezmoi@latest -- chezmoi
 
 - The prerequisites above: apt packages on Linux, mise, `chsh` to zsh.
 - Node and JDK versions: `nvm install`, `sdk install`.
-- GUI apps: Ghostty (snap on Linux, `.dmg` on macOS), Bitwarden, anything else.
+- GUI apps: Bitwarden, Ghostty on macOS (`.dmg`), anything else.
+- Tools that install and update themselves:
+  - Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`
+  - pi: `curl -fsSL https://pi.dev/install.sh | sh`
+  - herdr: `curl -fsSL https://herdr.dev/install.sh | sh`
+  - no-mistakes: `curl -fsSL https://raw.githubusercontent.com/kunchenguid/no-mistakes/main/docs/install.sh | sh`
+  - Cursor CLI: `curl -fsSL https://cursor.com/install | bash`
+  - Antigravity CLI: `curl -fsSL https://antigravity.google/cli/install.sh | bash`
+- System services: Docker (from [Docker's repository](https://docs.docker.com/engine/install/)), Tailscale (`curl -fsSL https://tailscale.com/install.sh | sh`), mosh (`apt-get install mosh`).
+- `rclone config`, for [OneDrive](#onedrive-linux).
 - Secrets. Nothing secret is in this repo and nothing is rendered into a file:
   - SSH keys live in the Bitwarden desktop SSH agent. `~/.ssh/config` points ssh at `~/.bitwarden-ssh-agent.sock` when that socket exists (otherwise the agent in `SSH_AUTH_SOCK` is used) and pins `github.com` to `~/.ssh/github.pub` (a public key).
   - Infisical is used at runtime: install the CLI and log in. `~/.zshenv` exports `INFISICAL_DOMAIN`.
@@ -214,7 +227,7 @@ The Mac job is skipped when no changed file can affect a Mac (documents, agent t
 When GitHub has no Mac free, `.github/workflows/mac-retry.yml` starts the job again after 30 minutes, 1 hour and 2 hours, then stops and says so on the commit.
 Each job runs mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/ssh-agent.sh` (the ssh config uses the Bitwarden agent only when its socket exists, and an agent in `SSH_AUTH_SOCK` works without it) and `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup, and a seeded `~/brain/INDEX.md` ends each rendered agent instruction file). `verify-zsh.sh` checks:
 
-- starship.toml, the Ghostty config, git config, ssh config and `github.pub` are byte-identical to the source, and on Linux the Ghostty launcher, whose `LD_LIBRARY_PATH` does not reach zsh;
+- starship.toml, the Ghostty config, git config, ssh config and the two public keys are byte-identical to the source;
 - the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;
 - the rendered agent instruction files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`) are files, not links, and carry `home/AGENTS.md`;
 - every symlink chezmoi manages resolves;

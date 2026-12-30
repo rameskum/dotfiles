@@ -1,6 +1,7 @@
 {{- /*
   Linux: install the apt packages listed in chezmoi/.chezmoidata/packages.yaml
   when any is missing. Runs again whenever that list changes.
+  apt_optional packages are skipped where apt has none to install.
   Without root or passwordless sudo it prints the command instead of failing,
   so an unattended `chezmoi apply` never stops at a password prompt.
 */ -}}
@@ -10,9 +11,20 @@ set -eu
 
 command -v apt-get >/dev/null 2>&1 || exit 0
 
+installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; }
+
 missing=
 for pkg in{{ range .packages.apt }} {{ . }}{{ end }}; do
-  dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'ok installed' || missing="$missing $pkg"
+  installed "$pkg" || missing="$missing $pkg"
+done
+# shellcheck disable=SC2043 # the list may hold a single package
+for pkg in{{ range .packages.apt_optional }} {{ . }}{{ end }}; do
+  installed "$pkg" && continue
+  if LC_ALL=C apt-cache policy "$pkg" 2>/dev/null | grep -q 'Candidate: [^(]'; then
+    missing="$missing $pkg"
+  else
+    echo "skip $pkg: this release's apt archive does not have it" >&2
+  fi
 done
 [ -n "$missing" ] || exit 0
 

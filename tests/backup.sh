@@ -50,6 +50,10 @@ seed .pi/agent/extensions/mine.js
 seed .pi/agent/settings.json
 seed .claude/CLAUDE.md
 seed ".zshrc"
+# The retired Ghostty snap launcher, which .chezmoiremove takes away on Linux.
+launcher=.local/share/applications/ghostty_ghostty.desktop
+mkdir -p "$home/${launcher%/*}"
+echo "old launcher" >"$home/$launcher"
 # Left alone: already identical, already the expected link, or not managed.
 mkdir -p "$home/.config/ghostty" "$home/.config/opencode"
 cp "$SRC/chezmoi/private_dot_config/starship.toml" "$home/.config/starship.toml"
@@ -77,6 +81,10 @@ for path in .config/nvim .config/herdr .pi/agent/extensions .pi/agent/settings.j
 done
 [ -L "$home/.config/nvim" ] && [ "$(readlink "$home/.config/nvim")" = "$SRC/home/.config/nvim" ] \
   && pass ".config/nvim is now the managed link" || fail ".config/nvim is not the managed link"
+
+if [ "$(uname -s)" = Linux ]; then
+  [ ! -e "$home/$launcher" ] && pass "old Ghostty launcher removed" || fail "old Ghostty launcher still there"
+fi
 
 for path in .config/starship.toml .config/opencode/opencode.jsonc .config/ghostty/mine.conf; do
   [ ! -e "$backup/$path" ] && [ ! -L "$backup/$path" ] && [ -e "$home/$path" ] \

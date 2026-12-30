@@ -3,3 +3,10 @@ __pycache__/
 # herdr writes its runtime state into ~/.config/herdr, which links here.
 home/.config/herdr/*
 !home/.config/herdr/config.toml
+
+# herdr installs this into ~/.pi/agent/extensions, which links here.
+home/.pi/agent/extensions/herdr-agent-state.ts
+
+# Skill copies (third-party) must not reach this public repo. My own skills are
+# in chezmoi/private_dot_agents/.
+home/.agents/
