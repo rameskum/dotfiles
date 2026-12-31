@@ -6,8 +6,9 @@
 #   tests/new-machine.sh
 #
 # GITHUB_TOKEN, when set, is passed on so mise is not rate limited.
-# The inner scripts are single-quoted on purpose.
-# shellcheck disable=SC2016
+# The inner scripts are single-quoted on purpose, and `A && pass || fail` is
+# fine because pass cannot fail.
+# shellcheck disable=SC2016,SC2015
 set -eu
 
 SRC=${DOTFILES_SRC:-$(cd "$(dirname "$0")/.." && pwd)}
