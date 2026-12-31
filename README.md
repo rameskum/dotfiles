@@ -51,28 +51,47 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
 
 ### Linux (Ubuntu, Debian)
 
-1. Prerequisites (Debian has no `sudo` by default; install it as root first):
+1. Prerequisites (Debian has no `sudo` by default; install it as root first). On a release or a Debian without the `ghostty` package, leave it out:
 
    ```sh
-   sudo apt-get install -y curl git zsh zip unzip libatomic1 htop
+   sudo apt-get update
+   sudo apt-get install -y curl git zsh zip unzip libatomic1 htop rclone fuse3 ghostty
    ```
 
-2. Install mise, then apply with chezmoi run through mise:
+2. Install Bitwarden by hand, sign in and turn its SSH agent on. Check that GitHub accepts it, and compare the host key fingerprint it asks about with [GitHub's](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints):
+
+   ```sh
+   SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock ssh -T git@github.com
+   ```
+
+3. Install mise, then apply with chezmoi run through mise:
 
    ```sh
    curl -fsSL https://mise.run | sh
    ~/.local/bin/mise x chezmoi@latest -- chezmoi init --apply rameskum/dotfiles
    ```
 
-3. Make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and in.
-4. Install Node and Java in a new shell: `nvm install 26` and `sdk install java 25-tem`.
-5. Install Bitwarden by hand and turn its SSH agent on. Ghostty comes from apt; a release without the package needs it by hand.
-6. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
+4. Make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and in.
+5. Install Node and Java in a new shell: `nvm install 26` and `sdk install java 25-tem`.
+6. Install the [tools that install themselves](#what-stays-manual), from a terminal.
+7. Install the third-party agent skills and finish:
+
+   ```sh
+   npx -y skills update -g -y                # every skill in the lockfile
+   chezmoi re-add ~/.agents/.skill-lock.json # the update rewrote it; its "API Key" warning is a false alarm
+   chezmoi apply --force                     # undo what installers added to ~/.zshrc
+   chezmoi status                            # prints nothing
+   ```
+
+8. Docker, if wanted (see [What stays manual](#what-stays-manual)): afterwards `sudo usermod -aG docker "$USER"`, then log out and in.
+
+An apply also succeeds with something still missing: it says what, and `chezmoi status` lists the step as `R` until a later apply gets it done. That covers the brain clone (no SSH access yet) and the apt packages (`sudo` needs a password and there is no terminal to ask in).
 
 ### macOS
 
 1. Install Ghostty from <https://ghostty.org> (the official `.dmg`, it updates itself).
-2. Install mise, then apply with chezmoi run through mise:
+2. Install Bitwarden by hand, sign in and turn its SSH agent on.
+3. Install mise, then apply with chezmoi run through mise:
 
    ```sh
    curl -fsSL https://mise.run | sh
@@ -81,9 +100,7 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
 
    The apply installs nvm and SDKMAN from their pinned releases. The bash, `zip` and `unzip` that macOS ships are enough.
 
-3. Install Node and Java in a new shell: `nvm install 26` and `sdk install java 25-tem`.
-4. Install Bitwarden by hand and turn its SSH agent on.
-5. Run `chezmoi apply` again, to clone the brain (see [Brain](#brain)).
+4. Install Node and Java in a new shell, then the tools and skills as in Linux steps 5 to 7.
 
 zsh is already the login shell. eza is not installed on macOS, because it publishes no macOS binary, so `ls` stays plain.
 
@@ -164,7 +181,7 @@ Then, in a new shell, `sdk install java 25-tem`.
 `chezmoi apply` clones `git@github.com:rameskum/brain.git` to `~/brain` and turns on the 15-minute schedule (on Linux it also enables lingering for your user, so the timer runs without a session). No root is needed.
 Each run executes `~/brain/bin/brain-sync` (with `--homelab ~/github/rameskum/homelab` on `hlx-prod-ubun-01` only), then renders the agent instruction files again.
 
-- Git access is the Bitwarden SSH agent. Without it the clone fails (on a new machine that is the first apply; run `chezmoi apply` again once the agent is on), and while it is locked the sync logs a failure and retries.
+- Git access is the Bitwarden SSH agent. Without it the apply says what to do and succeeds, and every later apply tries the clone again; the schedule is turned on by the apply that clones. While the agent is locked the sync logs a failure and retries.
 - Log: `journalctl --user -u brain-sync` (Linux), `~/Library/Logs/brain-sync.log` (macOS).
 - Cursor has no global instruction file, so the index does not reach it.
 
@@ -203,7 +220,7 @@ HOME=$home DOTFILES_SKIP_INSTALL=1 ~/.local/bin/mise x chezmoi@latest -- chezmoi
 
 ## What stays manual
 
-- The prerequisites above: apt packages on Linux, mise, `chsh` to zsh.
+- The prerequisites above: apt packages on Linux (an apply installs the missing ones), mise, `chsh` to zsh.
 - Node and JDK versions: `nvm install`, `sdk install`.
 - GUI apps: Bitwarden, Ghostty on macOS (`.dmg`), anything else.
 - Tools that install and update themselves:
@@ -225,7 +242,8 @@ HOME=$home DOTFILES_SKIP_INSTALL=1 ~/.local/bin/mise x chezmoi@latest -- chezmoi
 CI (`.github/workflows/chezmoi.yml`) runs the new-machine path from the checkout on `ubuntu-latest` and `macos-latest`.
 The Mac job is skipped when no changed file can affect a Mac (documents, agent texts, Linux-only files; the list is in `.github/scripts/mac-needed.sh`), and runs every Monday in any case.
 When GitHub has no Mac free, `.github/workflows/mac-retry.yml` starts the job again after 30 minutes, 1 hour and 2 hours, then stops and says so on the commit.
-Each job runs mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/ssh-agent.sh` (the ssh config uses the Bitwarden agent only when its socket exists, and an agent in `SSH_AUTH_SOCK` works without it) and `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup, and a seeded `~/brain/INDEX.md` ends each rendered agent instruction file). `verify-zsh.sh` checks:
+Each job runs mise, then `chezmoi init --apply` through mise, into a fresh home. It then runs `tests/ssh-agent.sh` (the ssh config uses the Bitwarden agent only when its socket exists, and an agent in `SSH_AUTH_SOCK` works without it) and `tests/verify-zsh.sh`, checks that a second apply changes nothing, and runs `tests/backup.sh` (a first apply over existing files backs them up; a clean home gets no backup, and a seeded `~/brain/INDEX.md` ends each rendered agent instruction file).
+A separate job runs `tests/new-machine.sh`: an Ubuntu container with no SSH access and a sudo password, where the first apply must succeed and a second one in a terminal must install what was missing and leave `chezmoi status` clean. `verify-zsh.sh` checks:
 
 - starship.toml, the Ghostty config, git config, ssh config and the two public keys are byte-identical to the source;
 - the skill lockfile and my own skills are installed, and each own skill is linked into `~/.claude/skills`;
@@ -255,5 +273,5 @@ To run the same checks on a machine where you applied the setup: `tests/verify-z
   - `private_dot_config/systemd/`, `private_Library/` - the brain sync timer (Linux) and launchd agent (macOS).
   - `.chezmoi.toml.tmpl` - init-time settings.
 - `home/` - the agent instructions (rendered) and files that are linked, not copied (Neovim, herdr, pi, opencode).
-- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `backup.sh`, `no-secrets.sh` (all tracked files) and its `no-secrets-selftest.sh`, and `ci-selftest.sh` (the Mac rule and retry).
+- `tests/` - the checks CI runs: `verify-zsh.sh`, `shell-pty.py` (interactive session), `backup.sh`, `new-machine.sh` (needs docker), `no-secrets.sh` (all tracked files) and its `no-secrets-selftest.sh`, and `ci-selftest.sh` (the Mac rule and retry).
 - `.github/` - the CI workflow (`workflows/chezmoi.yml`), the Mac retry (`workflows/mac-retry.yml`) and their `scripts/`.
