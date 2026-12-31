@@ -41,12 +41,27 @@ jobs:
       - name: shellcheck the test scripts and the rendered install scripts
         run: |
           shellcheck tests/*.sh .github/scripts/*.sh chezmoi/.chezmoiscripts/*.sh
-          for script in chezmoi/.chezmoiscripts/*.sh.tmpl; do
-            out="$RUNNER_TEMP/$(basename "$script" .tmpl)"
-            mise x chezmoi@latest -- chezmoi --source "$GITHUB_WORKSPACE" execute-template \
-              --override-data '{"installPackages": true}' < "$script" > "$out"
-            shellcheck "$out"
+          # A script with nothing left to do renders empty, and which ones do
+          # depends on ~/brain: render once without it and once with it.
+          for brain in missing cloned; do
+            if [ "$brain" = cloned ]; then mkdir -p "$HOME/brain/.git"; fi
+            for script in chezmoi/.chezmoiscripts/*.sh.tmpl; do
+              out="$RUNNER_TEMP/$(basename "$script" .tmpl)"
+              mise x chezmoi@latest -- chezmoi --source "$GITHUB_WORKSPACE" execute-template \
+                --override-data '{"installPackages": true}' < "$script" > "$out"
+              if grep -q . "$out"; then shellcheck "$out"; fi
+            done
           done
+
+  new-machine:
+    name: new machine without SSH access or passwordless sudo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The first apply succeeds, a later one installs what was missing
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: tests/new-machine.sh
 
   changes:
     name: what changed

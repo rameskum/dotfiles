@@ -12,9 +12,9 @@ while IFS= read -r path || [ -n "$path" ]; do
     README.md | AGENTS.md | home/AGENTS.md | chezmoi/private_dot_agents/skills/*.md) ;;
     # Linux only.
     chezmoi/private_dot_config/systemd/*) ;;
-    chezmoi/.chezmoiscripts/run_onchange_before_10-apt-packages.sh.tmpl | chezmoi/.chezmoidata/packages.yaml) ;;
+    chezmoi/.chezmoiscripts/run_before_10-apt-packages.sh.tmpl | chezmoi/.chezmoidata/packages.yaml) ;;
     # Never runs in the Mac job.
-    tests/no-secrets.sh | tests/no-secrets-selftest.sh | tests/ci-selftest.sh) ;;
+    tests/new-machine.sh | tests/no-secrets.sh | tests/no-secrets-selftest.sh | tests/ci-selftest.sh) ;;
     .github/dependabot.yml | .github/workflows/mac-retry.yml | .github/scripts/mac-retry.sh) ;;
     *)
       needed=true

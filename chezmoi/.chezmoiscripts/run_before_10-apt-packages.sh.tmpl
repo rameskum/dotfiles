@@ -1,0 +1,51 @@
+{{- /*
+  Linux: install the apt packages listed in chezmoi/.chezmoidata/packages.yaml.
+  The script is empty, so chezmoi does not run it, when none is missing.
+  Otherwise every apply runs it until they are installed.
+  apt_optional packages are left out where apt has none to install.
+  In a terminal sudo asks for its password. Without root, passwordless sudo or a
+  terminal the script prints the command instead of failing, so an unattended
+  `chezmoi apply` never stops at a password prompt.
+*/ -}}
+{{- $missing := "" -}}
+{{- if and .installPackages (eq .chezmoi.os "linux") (lookPath "apt-get") -}}
+{{-   $find := `
+installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; }
+for p in %s; do installed "$p" || printf ' %%s' "$p"; done
+for p in %s; do
+  installed "$p" && continue
+  LC_ALL=C apt-cache policy "$p" 2>/dev/null | grep -q 'Candidate: [^(]' && printf ' %%s' "$p"
+done
+true
+` -}}
+{{-   $missing = output "sh" "-c" (printf $find (join " " .packages.apt) (join " " .packages.apt_optional)) | trim -}}
+{{- end -}}
+{{- if $missing -}}
+#!/bin/sh
+set -eu
+
+missing="{{ $missing }}"
+
+later() {
+  echo "warning: missing apt packages: $missing" >&2
+  echo "install them with: sudo apt-get install -y $missing" >&2
+  echo "or run chezmoi apply again in a terminal, where sudo can ask for your password" >&2
+  exit 0
+}
+
+if [ "$(id -u)" -eq 0 ]; then
+  sudo=
+elif ! command -v sudo >/dev/null 2>&1; then
+  later
+elif sudo -n true 2>/dev/null; then
+  sudo=sudo
+elif [ -t 0 ]; then
+  echo "sudo is needed to install: $missing" >&2
+  sudo -v || later
+  sudo=sudo
+else
+  later
+fi
+# shellcheck disable=SC2086 # $missing is a word list on purpose
+$sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q $missing
+{{ end -}}

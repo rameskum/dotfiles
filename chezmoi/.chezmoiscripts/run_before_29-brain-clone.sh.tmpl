@@ -1,0 +1,30 @@
+{{- /*
+  Linux and macOS: clone rameskum/brain to ~/brain with the git access the
+  machine already has. The script is empty once the clone is there, so every
+  apply tries again until it works. It runs before the files are written, so
+  that the agent instructions rendered by the same apply carry the brain index.
+  A failed clone does not fail the apply.
+  DOTFILES_SKIP_BRAIN (machines and CI with no access to the private repo)
+  renders it empty.
+*/ -}}
+{{- if and .installPackages (not (env "DOTFILES_SKIP_BRAIN")) (not (stat (joinPath .chezmoi.homeDir "brain/.git"))) -}}
+#!/bin/sh
+set -eu
+
+# On a first apply ~/.ssh/config, which points ssh at Bitwarden, is not there yet.
+if [ -S "$HOME/.bitwarden-ssh-agent.sock" ]; then
+  export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+fi
+
+git clone git@github.com:rameskum/brain.git "$HOME/brain" || {
+  cat >&2 <<'EOF_HELP'
+
+The brain (~/brain) is not cloned yet; everything else goes on.
+  1. Install Bitwarden, sign in and turn on its SSH agent.
+  2. Check that GitHub accepts it:
+       SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock ssh -T git@github.com
+  3. Run `chezmoi apply` again.
+
+EOF_HELP
+}
+{{ end -}}
