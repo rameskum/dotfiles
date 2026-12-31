@@ -78,7 +78,7 @@ Applying selected files only (`chezmoi apply <path>`) makes no backup.
 
    ```sh
    npx -y skills update -g -y                # every skill in the lockfile
-   chezmoi re-add ~/.agents/.skill-lock.json # the update rewrote it
+   chezmoi re-add ~/.agents/.skill-lock.json # the update rewrote it; its "API Key" warning is a false alarm
    chezmoi apply --force                     # undo what installers added to ~/.zshrc
    chezmoi status                            # prints nothing
    ```
